@@ -1,5 +1,5 @@
-spec,description,tanh_scale_eur_mwh,n,coef_tanh_gap_pp,hac_se,t_stat,r2,pp_per_eur_at_0,swing_pp_-20_+20,coef_share_lag
-static,gap + linear trend,30.0,93,12.2985,1.5804,7.7819,0.5959,0.4099,14.3347,
-static_seasonal,gap + month-of-year + trend,30.0,93,11.766,1.338,8.7934,0.6422,0.3922,13.714,
-within_year,gap + month-of-year + year fixed effects (explanatory only),30.0,93,10.9702,1.7744,6.1823,0.7294,0.3657,12.7865,
-arx,last month's share + gap + trend,30.0,92,7.1258,1.2239,5.822,0.7068,0.2375,8.3055,0.4707
+spec,driver,description,tanh_scale_eur_mwh,n,coef_tanh_gap_pp,hac_se,t_stat,r2,pp_per_eur_at_0,swing_pp_-20_+20,coef_share_lag
+static,tanh,gap + linear trend,30.0,94,12.0071,1.6028,7.4911,0.5807,0.4002,13.995,
+static_seasonal,tanh,gap + month-of-year + trend,30.0,94,11.5704,1.3787,8.3923,0.6273,0.3857,13.486,
+within_year,tanh,gap + month-of-year + year fixed effects (explanatory only),30.0,94,10.8136,1.7852,6.0574,0.7208,0.3605,12.604,
+arx,tanh,last month's share + gap + trend,20.0,93,5.8113,1.067,5.4464,0.6929,0.2906,8.8517,0.4889

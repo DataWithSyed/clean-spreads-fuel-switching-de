@@ -40,16 +40,24 @@ def _frame(gm: pd.DataFrame) -> pd.DataFrame:
     d = pd.DataFrame({"share": 100.0 * gm["gas_share_gas_coal"].to_numpy(),
                       "gap": gm["srmc_gap_coal_minus_gas"].to_numpy(),
                       "month": np.asarray(gm.index.month), "year": np.asarray(gm.index.year)}, index=gm.index)
+    if "fleet_switched_share" in gm:
+        d["fleet"] = gm["fleet_switched_share"].to_numpy()
     d["t"] = np.arange(len(d)) / 12.0
     d["share_lag"] = d["share"].shift(1)
     return d
 
 
-def design(d: pd.DataFrame, spec: str, s: float) -> tuple[np.ndarray, list[str]]:
-    """Regressor matrix for a named specification (``spec`` in SPECS)."""
+def design(d: pd.DataFrame, spec: str, s: float, driver: str = "tanh") -> tuple[np.ndarray, list[str]]:
+    """Regressor matrix for a named specification (``spec`` in SPECS).
+
+    ``driver="tanh"``: tanh(gap / s) of the base-plant SRMC gap. ``driver="fleet"``: the fleet switched share
+    F in [0, 1] from :mod:`spreads.fleet_switch` (no scale; ``s`` is ignored). The coefficient keeps the name
+    ``tanh_gap`` so downstream tables are unchanged; for the fleet driver it is pp of gas share per unit of F.
+    """
     cols, names = [np.ones(len(d))], ["const"]
     if spec != "ar1":
-        cols.append(np.tanh(d["gap"].to_numpy() / s)); names.append("tanh_gap")
+        x = d["fleet"].to_numpy() if driver == "fleet" else np.tanh(d["gap"].to_numpy() / s)
+        cols.append(x); names.append("tanh_gap")
     if spec in ("arx", "ar1"):
         cols.append(d["share_lag"].to_numpy()); names.append("share_lag")
     if spec in ("static_seasonal", "within_year"):
@@ -72,8 +80,10 @@ SPECS = {
 }
 
 
-def best_scale(d: pd.DataFrame, spec: str, grid=S_GRID) -> float:
-    """tanh scale with the highest in-sample R^2 on ``d`` (rows with NaNs dropped)."""
+def best_scale(d: pd.DataFrame, spec: str, grid=S_GRID, driver: str = "tanh") -> float:
+    """tanh scale with the highest in-sample R^2 on ``d`` (rows with NaNs dropped). 1.0 for the fleet driver."""
+    if driver == "fleet":
+        return 1.0
     best, best_r2 = grid[0], -np.inf
     for s in grid:
         X, _ = design(d, spec, s)
@@ -84,25 +94,28 @@ def best_scale(d: pd.DataFrame, spec: str, grid=S_GRID) -> float:
     return best
 
 
-def explanatory_table(gm: pd.DataFrame, lags: int = 3) -> pd.DataFrame:
+def explanatory_table(gm: pd.DataFrame, lags: int = 3, driver: str = "tanh") -> pd.DataFrame:
     """Full-sample fits. ``pp_per_eur_at_0`` = marginal effect d(share)/d(gap) at gap = 0 [pp per EUR/MWh];
     ``swing_pp_-20_+20`` = modelled share change when the gap moves from -20 to +20 EUR/MWh."""
     d = _frame(gm)
     rows = []
     for spec in ("static", "static_seasonal", "within_year", "arx"):
-        s = best_scale(d, spec)
-        X, names = design(d, spec, s)
+        s = best_scale(d, spec, driver=driver)
+        X, names = design(d, spec, s, driver)
         ok = ~np.isnan(X).any(axis=1)
         f = hac_ols(X[ok], d["share"].to_numpy()[ok], lags)
         b, se = f["beta"][names.index("tanh_gap")], f["se"][names.index("tanh_gap")]
-        rows.append({"spec": spec, "description": SPECS[spec], "tanh_scale_eur_mwh": s, "n": f["n"],
+        rows.append({"spec": spec, "driver": driver, "description": SPECS[spec],
+                     "tanh_scale_eur_mwh": s if driver == "tanh" else np.nan, "n": f["n"],
                      "coef_tanh_gap_pp": b, "hac_se": se, "t_stat": b / se, "r2": f["r2"],
-                     "pp_per_eur_at_0": b / s, "swing_pp_-20_+20": b * (np.tanh(20 / s) - np.tanh(-20 / s)),
+                     "pp_per_eur_at_0": b / s if driver == "tanh" else np.nan,
+                     "swing_pp_-20_+20": b * (np.tanh(20 / s) - np.tanh(-20 / s)) if driver == "tanh" else np.nan,
                      "coef_share_lag": f["beta"][names.index("share_lag")] if "share_lag" in names else np.nan})
     return pd.DataFrame(rows)
 
 
-def expanding_forecast(gm: pd.DataFrame, start: int = 24, specs=("static", "static_seasonal", "arx", "ar1")) -> pd.DataFrame:
+def expanding_forecast(gm: pd.DataFrame, start: int = 24, specs=("static", "static_seasonal", "arx", "ar1"),
+                       driver: str = "tanh") -> pd.DataFrame:
     """One-step-ahead predictions for months ``start``..end, each from a model fitted on earlier months only
     (tanh scale re-selected on the training window). Also the persistence (last month) and same-calendar-month
     mean baselines. Returns one row per predicted month."""
@@ -115,11 +128,11 @@ def expanding_forecast(gm: pd.DataFrame, start: int = 24, specs=("static", "stat
         pred = []
         for k in range(start, len(d)):
             tr = d.iloc[:k]
-            s = best_scale(tr, spec) if spec != "ar1" else 1.0
-            X, _ = design(tr, spec, s)
+            s = best_scale(tr, spec, driver=driver) if spec != "ar1" else 1.0
+            X, _ = design(tr, spec, s, driver)
             ok = ~np.isnan(X).any(axis=1)
             beta = hac_ols(X[ok], tr["share"].to_numpy()[ok], 0)["beta"]
-            xk, _ = design(d.iloc[: k + 1], spec, s)
+            xk, _ = design(d.iloc[: k + 1], spec, s, driver)
             pred.append(float(xk[-1] @ beta))
         out[spec] = pred
     return pd.DataFrame(out)
@@ -153,3 +166,21 @@ def leave_one_year_out(gm: pd.DataFrame, spec: str = "static") -> pd.DataFrame:
         rows.append({"year": int(yv), "n": len(te), "rmse_pp": float(np.sqrt(np.mean(e ** 2))), "bias_pp": float(e.mean()),
                      "tanh_scale": s})
     return pd.DataFrame(rows)
+
+
+def diebold_mariano(e1: np.ndarray, e2: np.ndarray, lags: int = 3) -> dict:
+    """DM test on squared-error loss d = e1^2 - e2^2 (negative mean = model 1 better).
+
+    Newey-West long-run variance with ``lags`` Bartlett lags; two-sided p-value from the normal distribution.
+    """
+    from math import erf, sqrt
+
+    d = np.asarray(e1, float) ** 2 - np.asarray(e2, float) ** 2
+    n = len(d)
+    dc = d - d.mean()
+    lrv = dc @ dc / n
+    for lag in range(1, lags + 1):
+        lrv += 2 * (1 - lag / (lags + 1)) * (dc[lag:] @ dc[:-lag]) / n
+    stat = d.mean() / np.sqrt(lrv / n)
+    p = 2 * (1 - 0.5 * (1 + erf(abs(stat) / sqrt(2))))
+    return {"mean_loss_diff": float(d.mean()), "dm_stat": float(stat), "p_value": float(p), "n": n}

@@ -1,5 +1,5 @@
 {
-  "period": "2019-01-01 .. 2026-09-30",
+  "period": "2019-01-01 .. 2026-10-31",
   "assumptions": {
     "eta_gas": 0.5,
     "eta_coal": 0.38
@@ -18,13 +18,13 @@
   },
   "months_gas_cheaper": {
     "n": 56,
-    "of": 93
+    "of": 94
   },
-  "spearman_gas_share_vs_srmc_gap": 0.522,
-  "spearman_gas_share_vs_eua_minus_switch": 0.522,
-  "spearman_within_year_demeaned": 0.641,
+  "spearman_gas_share_vs_srmc_gap": 0.492,
+  "spearman_gas_share_vs_eua_minus_switch": 0.492,
+  "spearman_within_year_demeaned": 0.592,
   "gas_share_when_gas_cheaper": 0.611,
-  "gas_share_when_coal_cheaper": 0.521,
+  "gas_share_when_coal_cheaper": 0.526,
   "eua_needed_for_gas_cheaper_in_50pct_of_months": {
     "2019": 0.0,
     "2020": 0.0,
@@ -39,107 +39,111 @@
     "explanatory": [
       {
         "spec": "static",
+        "driver": "tanh",
         "tanh_scale_eur_mwh": 30.0,
-        "n": 93,
-        "coef_tanh_gap_pp": 12.2985,
-        "hac_se": 1.5804,
-        "t_stat": 7.7819,
-        "r2": 0.5959,
-        "pp_per_eur_at_0": 0.4099,
-        "swing_pp_-20_+20": 14.3347,
+        "n": 94,
+        "coef_tanh_gap_pp": 12.0071,
+        "hac_se": 1.6028,
+        "t_stat": 7.4911,
+        "r2": 0.5807,
+        "pp_per_eur_at_0": 0.4002,
+        "swing_pp_-20_+20": 13.995,
         "coef_share_lag": null
       },
       {
         "spec": "static_seasonal",
+        "driver": "tanh",
         "tanh_scale_eur_mwh": 30.0,
-        "n": 93,
-        "coef_tanh_gap_pp": 11.766,
-        "hac_se": 1.338,
-        "t_stat": 8.7934,
-        "r2": 0.6422,
-        "pp_per_eur_at_0": 0.3922,
-        "swing_pp_-20_+20": 13.714,
+        "n": 94,
+        "coef_tanh_gap_pp": 11.5704,
+        "hac_se": 1.3787,
+        "t_stat": 8.3923,
+        "r2": 0.6273,
+        "pp_per_eur_at_0": 0.3857,
+        "swing_pp_-20_+20": 13.486,
         "coef_share_lag": null
       },
       {
         "spec": "within_year",
+        "driver": "tanh",
         "tanh_scale_eur_mwh": 30.0,
-        "n": 93,
-        "coef_tanh_gap_pp": 10.9702,
-        "hac_se": 1.7744,
-        "t_stat": 6.1823,
-        "r2": 0.7294,
-        "pp_per_eur_at_0": 0.3657,
-        "swing_pp_-20_+20": 12.7865,
+        "n": 94,
+        "coef_tanh_gap_pp": 10.8136,
+        "hac_se": 1.7852,
+        "t_stat": 6.0574,
+        "r2": 0.7208,
+        "pp_per_eur_at_0": 0.3605,
+        "swing_pp_-20_+20": 12.604,
         "coef_share_lag": null
       },
       {
         "spec": "arx",
-        "tanh_scale_eur_mwh": 30.0,
-        "n": 92,
-        "coef_tanh_gap_pp": 7.1258,
-        "hac_se": 1.2239,
-        "t_stat": 5.822,
-        "r2": 0.7068,
-        "pp_per_eur_at_0": 0.2375,
-        "swing_pp_-20_+20": 8.3055,
-        "coef_share_lag": 0.4707
+        "driver": "tanh",
+        "tanh_scale_eur_mwh": 20.0,
+        "n": 93,
+        "coef_tanh_gap_pp": 5.8113,
+        "hac_se": 1.067,
+        "t_stat": 5.4464,
+        "r2": 0.6929,
+        "pp_per_eur_at_0": 0.2906,
+        "swing_pp_-20_+20": 8.8517,
+        "coef_share_lag": 0.4889
       }
     ],
-    "forecast_oos_months": "2021-01 .. 2026-09 (69)",
+    "forecast_oos_months": "2021-01 .. 2026-10 (70)",
     "forecast_scores": [
       {
         "model": "ar1",
-        "rmse_pp": 6.2212,
-        "mae_pp": 4.8406,
-        "bias_pp": -0.1383,
-        "rmse_vs_persistence": -0.0255
+        "rmse_pp": 6.3166,
+        "mae_pp": 4.9295,
+        "bias_pp": -0.2944,
+        "rmse_vs_persistence": -0.0237
       },
       {
         "model": "arx",
-        "rmse_pp": 6.2244,
-        "mae_pp": 4.8348,
-        "bias_pp": -0.9295,
-        "rmse_vs_persistence": -0.025
+        "rmse_pp": 6.387,
+        "mae_pp": 4.9608,
+        "bias_pp": -1.1029,
+        "rmse_vs_persistence": -0.0129
       },
       {
         "model": "persistence",
-        "rmse_pp": 6.3837,
-        "mae_pp": 4.8329,
-        "bias_pp": -0.0209,
+        "rmse_pp": 6.4701,
+        "mae_pp": 4.9194,
+        "bias_pp": -0.1761,
         "rmse_vs_persistence": 0.0
       },
       {
         "model": "static",
-        "rmse_pp": 7.4641,
-        "mae_pp": 5.8234,
-        "bias_pp": -0.6045,
-        "rmse_vs_persistence": 0.1692
+        "rmse_pp": 7.612,
+        "mae_pp": 5.9395,
+        "bias_pp": -0.7952,
+        "rmse_vs_persistence": 0.1765
       },
       {
         "model": "static_seasonal",
-        "rmse_pp": 8.3975,
-        "mae_pp": 6.2052,
-        "bias_pp": -1.1962,
-        "rmse_vs_persistence": 0.3155
+        "rmse_pp": 8.5285,
+        "mae_pp": 6.3231,
+        "bias_pp": -1.3853,
+        "rmse_vs_persistence": 0.3181
       },
       {
         "model": "calendar_mean",
-        "rmse_pp": 10.876,
-        "mae_pp": 9.1074,
-        "bias_pp": -1.8165,
-        "rmse_vs_persistence": 0.7037
+        "rmse_pp": 10.9594,
+        "mae_pp": 9.2013,
+        "bias_pp": -2.0145,
+        "rmse_vs_persistence": 0.6938
       }
     ],
     "leave_one_year_out_static_rmse_pp": {
-      "2019": 7.475,
-      "2020": 11.086,
-      "2021": 5.124,
-      "2022": 6.134,
-      "2023": 7.028,
-      "2024": 6.42,
-      "2025": 6.992,
-      "2026": 4.21
+      "2019": 6.619,
+      "2020": 11.333,
+      "2021": 4.356,
+      "2022": 6.132,
+      "2023": 6.935,
+      "2024": 6.334,
+      "2025": 7.086,
+      "2026": 6.469
     }
   },
   "dispatch_constrained": [
@@ -265,19 +269,19 @@
     {
       "unit": "CCGT",
       "year": 2026,
-      "hours": 6551,
-      "free_switching_bound": 69691.0787,
-      "pf_gross_margin": 41333.2857,
-      "pf_energy_margin": 54972.4268,
-      "pf_start_costs": 13639.1411,
-      "pf_starts": 87,
-      "pf_run_hours": 2216,
-      "pf_capacity_factor": 0.3281,
-      "day_gross_margin": 39183.389,
-      "day_starts": 91,
-      "day_run_hours": 1766,
-      "pf_capture": 0.5931,
-      "day_capture": 0.5622
+      "hours": 7296,
+      "free_switching_bound": 78366.8684,
+      "pf_gross_margin": 46444.3155,
+      "pf_energy_margin": 60902.5691,
+      "pf_start_costs": 14458.2536,
+      "pf_starts": 90,
+      "pf_run_hours": 2312,
+      "pf_capacity_factor": 0.3073,
+      "day_gross_margin": 44424.7545,
+      "day_starts": 96,
+      "day_run_hours": 1885,
+      "pf_capture": 0.5927,
+      "day_capture": 0.5669
     },
     {
       "unit": "Hard coal",
@@ -401,21 +405,269 @@
     {
       "unit": "Hard coal",
       "year": 2026,
-      "hours": 6551,
-      "free_switching_bound": 155682.0598,
-      "pf_gross_margin": 120174.6693,
-      "pf_energy_margin": 137258.5311,
-      "pf_start_costs": 17083.8618,
-      "pf_starts": 77,
-      "pf_run_hours": 4244,
-      "pf_capacity_factor": 0.5913,
-      "day_gross_margin": 114390.0548,
-      "day_starts": 81,
-      "day_run_hours": 3469,
-      "pf_capture": 0.7719,
-      "day_capture": 0.7348
+      "hours": 7296,
+      "free_switching_bound": 196856.4623,
+      "pf_gross_margin": 159345.3366,
+      "pf_energy_margin": 176952.9873,
+      "pf_start_costs": 17607.6507,
+      "pf_starts": 78,
+      "pf_run_hours": 4814,
+      "pf_capacity_factor": 0.6046,
+      "day_gross_margin": 153335.9871,
+      "day_starts": 83,
+      "day_run_hours": 4031,
+      "pf_capture": 0.8094,
+      "day_capture": 0.7789
     }
   ],
+  "fleet_switching": {
+    "n_bands": 10,
+    "spearman_gas_share_vs_fleet_share": 0.371,
+    "spearman_within_year_fleet": 0.57,
+    "annual": {
+      "2019": {
+        "mean_switched_share": 0.968,
+        "mean_eua": 24.66,
+        "mean_eua_for_50pct": 0.12,
+        "months": 12
+      },
+      "2020": {
+        "mean_switched_share": 0.997,
+        "mean_eua": 24.59,
+        "mean_eua_for_50pct": -15.839,
+        "months": 12
+      },
+      "2021": {
+        "mean_switched_share": 0.506,
+        "mean_eua": 52.47,
+        "mean_eua_for_50pct": 108.742,
+        "months": 12
+      },
+      "2022": {
+        "mean_switched_share": 0.0,
+        "mean_eua": 80.4,
+        "mean_eua_for_50pct": 367.908,
+        "months": 12
+      },
+      "2023": {
+        "mean_switched_share": 0.605,
+        "mean_eua": 83.68,
+        "mean_eua_for_50pct": 77.261,
+        "months": 12
+      },
+      "2024": {
+        "mean_switched_share": 0.599,
+        "mean_eua": 65.01,
+        "mean_eua_for_50pct": 58.096,
+        "months": 12
+      },
+      "2025": {
+        "mean_switched_share": 0.503,
+        "mean_eua": 73.86,
+        "mean_eua_for_50pct": 76.592,
+        "months": 12
+      },
+      "2026": {
+        "mean_switched_share": 0.136,
+        "mean_eua": 78.629,
+        "mean_eua_for_50pct": 150.484,
+        "months": 10
+      }
+    },
+    "last_month": {
+      "month": "2026-10",
+      "eua": 82.52,
+      "fleet_switched_share": 0.0,
+      "eua_for_10pct": 217.2,
+      "eua_for_50pct": 285.8,
+      "eua_for_90pct": 385.79,
+      "pair_min": 180.37,
+      "pair_max": 484.6
+    },
+    "explanatory_fleet_driver": [
+      {
+        "spec": "static",
+        "driver": "fleet",
+        "tanh_scale_eur_mwh": null,
+        "n": 94,
+        "coef_tanh_gap_pp": 17.8911,
+        "hac_se": 2.3383,
+        "t_stat": 7.6513,
+        "r2": 0.5573,
+        "pp_per_eur_at_0": null,
+        "swing_pp_-20_+20": null,
+        "coef_share_lag": null
+      },
+      {
+        "spec": "static_seasonal",
+        "driver": "fleet",
+        "tanh_scale_eur_mwh": null,
+        "n": 94,
+        "coef_tanh_gap_pp": 17.2255,
+        "hac_se": 1.9573,
+        "t_stat": 8.8007,
+        "r2": 0.615,
+        "pp_per_eur_at_0": null,
+        "swing_pp_-20_+20": null,
+        "coef_share_lag": null
+      },
+      {
+        "spec": "within_year",
+        "driver": "fleet",
+        "tanh_scale_eur_mwh": null,
+        "n": 94,
+        "coef_tanh_gap_pp": 13.6389,
+        "hac_se": 2.5421,
+        "t_stat": 5.3653,
+        "r2": 0.7124,
+        "pp_per_eur_at_0": null,
+        "swing_pp_-20_+20": null,
+        "coef_share_lag": null
+      },
+      {
+        "spec": "arx",
+        "driver": "fleet",
+        "tanh_scale_eur_mwh": null,
+        "n": 93,
+        "coef_tanh_gap_pp": 9.8605,
+        "hac_se": 1.9033,
+        "t_stat": 5.1809,
+        "r2": 0.6904,
+        "pp_per_eur_at_0": null,
+        "swing_pp_-20_+20": null,
+        "coef_share_lag": 0.5045
+      }
+    ],
+    "forecast_scores_fleet_vs_tanh": [
+      {
+        "model": "arx_fleet",
+        "rmse_pp": 5.6927,
+        "mae_pp": 4.4797,
+        "bias_pp": -0.8144,
+        "rmse_vs_persistence": -0.1202
+      },
+      {
+        "model": "ar1",
+        "rmse_pp": 6.3166,
+        "mae_pp": 4.9295,
+        "bias_pp": -0.2944,
+        "rmse_vs_persistence": -0.0237
+      },
+      {
+        "model": "arx",
+        "rmse_pp": 6.387,
+        "mae_pp": 4.9608,
+        "bias_pp": -1.1029,
+        "rmse_vs_persistence": -0.0129
+      },
+      {
+        "model": "persistence",
+        "rmse_pp": 6.4701,
+        "mae_pp": 4.9194,
+        "bias_pp": -0.1761,
+        "rmse_vs_persistence": 0.0
+      },
+      {
+        "model": "static_fleet",
+        "rmse_pp": 6.4983,
+        "mae_pp": 5.0526,
+        "bias_pp": 0.1542,
+        "rmse_vs_persistence": 0.0043
+      },
+      {
+        "model": "static",
+        "rmse_pp": 7.612,
+        "mae_pp": 5.9395,
+        "bias_pp": -0.7952,
+        "rmse_vs_persistence": 0.1765
+      },
+      {
+        "model": "static_seasonal_fleet",
+        "rmse_pp": 7.6457,
+        "mae_pp": 5.9485,
+        "bias_pp": 0.2357,
+        "rmse_vs_persistence": 0.1817
+      },
+      {
+        "model": "static_seasonal",
+        "rmse_pp": 8.5285,
+        "mae_pp": 6.3231,
+        "bias_pp": -1.3853,
+        "rmse_vs_persistence": 0.3181
+      },
+      {
+        "model": "calendar_mean",
+        "rmse_pp": 10.9594,
+        "mae_pp": 9.2013,
+        "bias_pp": -2.0145,
+        "rmse_vs_persistence": 0.6938
+      }
+    ],
+    "diebold_mariano_squared_error": {
+      "arx_fleet_vs_ar1": {
+        "mean_loss_diff": -7.4925,
+        "dm_stat": -1.6251,
+        "p_value": 0.1041,
+        "n": 70
+      },
+      "arx_fleet_vs_arx": {
+        "mean_loss_diff": -8.3862,
+        "dm_stat": -1.3284,
+        "p_value": 0.184,
+        "n": 70
+      },
+      "static_fleet_vs_static": {
+        "mean_loss_diff": -15.715,
+        "dm_stat": -1.5913,
+        "p_value": 0.1115,
+        "n": 70
+      }
+    },
+    "forecast_rmse_by_year": {
+      "2021": {
+        "arx_fleet": 5.767,
+        "ar1": 5.606,
+        "arx": 8.521,
+        "static_fleet": 6.017,
+        "static": 10.142
+      },
+      "2022": {
+        "arx_fleet": 6.549,
+        "ar1": 7.219,
+        "arx": 6.475,
+        "static_fleet": 7.248,
+        "static": 7.112
+      },
+      "2023": {
+        "arx_fleet": 3.74,
+        "ar1": 4.322,
+        "arx": 4.229,
+        "static_fleet": 5.739,
+        "static": 7.286
+      },
+      "2024": {
+        "arx_fleet": 6.191,
+        "ar1": 6.915,
+        "arx": 6.311,
+        "static_fleet": 7.3,
+        "static": 7.438
+      },
+      "2025": {
+        "arx_fleet": 6.437,
+        "ar1": 7.596,
+        "arx": 6.594,
+        "static_fleet": 7.297,
+        "static": 7.002
+      },
+      "2026": {
+        "arx_fleet": 4.792,
+        "ar1": 5.478,
+        "arx": 5.165,
+        "static_fleet": 4.662,
+        "static": 5.705
+      }
+    }
+  },
   "annual": {
     "2019": {
       "hours": 8760,
@@ -530,24 +782,24 @@
       "mean_coal_eur_mwh_th": 13.61
     },
     "2026": {
-      "hours": 6551,
-      "baseload_price": 107.718,
-      "mean_css": -25.321,
-      "mean_cds": 0.876,
-      "share_hours_css_pos": 0.356,
-      "share_hours_cds_pos": 0.554,
-      "gm_gas_eur_per_mw": 69691.079,
-      "gm_coal_eur_per_mw": 155682.06,
-      "eua": 76.02,
-      "mean_switch_price": 128.724,
+      "hours": 7296,
+      "baseload_price": 114.003,
+      "mean_css": -27.638,
+      "mean_cds": 4.489,
+      "share_hours_css_pos": 0.346,
+      "share_hours_cds_pos": 0.57,
+      "gm_gas_eur_per_mw": 78366.868,
+      "gm_coal_eur_per_mw": 196856.462,
+      "eua": 78.629,
+      "mean_switch_price": 143.157,
       "months_gas_cheaper": 2,
-      "months": 9,
-      "mean_gas_eur_mwh_th": 49.784,
-      "mean_coal_eur_mwh_th": 13.186
+      "months": 10,
+      "mean_gas_eur_mwh_th": 53.487,
+      "mean_coal_eur_mwh_th": 13.3
     }
   },
   "notes": [
-    "2026 covers Jan-Sep; Q3 2026 uses the H1 2026 DEHSt EUA average (no published Q3 figure yet).",
+    "2026 covers Jan-Oct; 2026 EUA uses DEHSt quarterly VWAPs Q1 75.95 / Q2 76.12 / Q3 82.52 EUR/t; October 2026 carries Q3 (no DEHSt figure found).",
     "Spreads use monthly fuel prices and an annual-average EUA: intra-month fuel/carbon moves are ignored."
   ]
 }

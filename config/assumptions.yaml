@@ -4,7 +4,7 @@
 
 period:
   start: "2019-01-01"          # first day (Europe/Berlin)
-  end: "2026-09-30"            # last day with World Bank monthly fuel prices (Pink Sheet, Oct 2026 release)
+  end: "2026-10-31"            # last day with World Bank monthly fuel prices (Pink Sheet, Nov 2026 release)
 
 market:
   bidding_zone: "DE-LU"        # Energy-Charts day-ahead price
@@ -29,7 +29,7 @@ coal_plant:                    # hard-coal steam plant
 
 # Annual volume-weighted average EUA auction price for Germany (EUR/tCO2), DEHSt "Versteigerungsergebnisse seit 2012"
 # (source: EEX, DEHSt) and DEHSt quarterly auction reports 2026 Q1/Q2 (H1 2026 VWAP 76.02).
-# 2026 Q3 has no published DEHSt figure yet: the H1 2026 value is carried forward (flagged in outputs).
+# 2026 uses the quarterly DEHSt VWAPs below (overrides the annual value month by month).
 eua_eur_per_t:
   2019: 24.66
   2020: 24.59
@@ -39,6 +39,21 @@ eua_eur_per_t:
   2024: 65.01
   2025: 73.86
   2026: 76.02
+
+# Quarterly German auction VWAPs (EUR/tCO2) from the DEHSt quarterly reports "German Auctioning of Emission
+# Allowances" Q1, Q2 and Q3 2026. No Q4 / October 2026 DEHSt figure was found (Nov 2026): Q3 is carried into
+# October 2026 and flagged as a proxy in outputs (eua_source = "carried").
+eua_eur_per_t_quarterly:
+  "2026Q1": 75.95
+  "2026Q2": 76.12
+  "2026Q3": 82.52
+eua_carry_forward_last_quarter: true
+
+# Fleet-level switching curve (src/spreads/fleet_switch.py): each fleet is split into equal-capacity efficiency
+# bands spread uniformly between efficiency_low and efficiency_high above. ILLUSTRATIVE fleet distribution.
+fleet_switch:
+  n_bands: 10
+  curve_months: ["2020-05", "2022-08", "2024-06", "2026-02", "2026-10"]
 
 analysis:
   eua_sweep_max: 150           # EUR/t, for the sensitivity curve

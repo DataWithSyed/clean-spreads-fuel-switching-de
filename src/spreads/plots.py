@@ -32,13 +32,13 @@ def switching_price(m: pd.DataFrame, out: Path, cfg: dict):
                     step="mid", label="Switching band (CCGT 58%/coal 35% .. CCGT 45%/coal 45%)")
     ax.step(t, m["switch_price"].clip(upper=cap), where="mid", color=GAS, lw=1.8,
             label=f"Switching CO2 price, base (CCGT {cfg['gas_plant']['efficiency']:.0%} vs coal {cfg['coal_plant']['efficiency']:.0%})")
-    ax.step(t, m["eua"], where="mid", color=CO2, lw=2.2, label="EUA, German annual avg. auction price (DEHSt)")
+    ax.step(t, m["eua"], where="mid", color=CO2, lw=2.2, label="EUA, German avg. auction price (DEHSt; annual, 2026 quarterly)")
     ax.fill_between(t, -60, cap, where=m["gas_cheaper"].values, color=CO2, alpha=0.07, step="mid",
                     label="Months where gas SRMC < coal SRMC (base case)")
     ax.axhline(0, color="k", lw=0.6)
     ax.set_ylim(-60, cap)
     ax.set_ylabel("EUR / tCO2")
-    ax.set_title("Coal-to-gas fuel-switching carbon price vs. EUA, Germany 2019 - Sep 2026 (monthly)")
+    ax.set_title("Coal-to-gas fuel-switching carbon price vs. EUA, Germany 2019 - Oct 2026 (monthly)")
     peak = m["switch_price"].idxmax()
     ax.annotate(f"peak {m['switch_price'].max():.0f} EUR/t ({peak})", xy=(_ts(pd.PeriodIndex([peak]))[0], cap),
                 xytext=(10, -18), textcoords="offset points", fontsize=8)
@@ -94,7 +94,7 @@ def hour_profile(prof_css: pd.DataFrame, prof_cds: pd.DataFrame, out: Path):
     for ax, prof, title in [(axes[0], prof_css, "Clean spark spread (CCGT)"), (axes[1], prof_cds, "Clean dark spread (hard coal)")]:
         for i, y in enumerate(years):
             ax.plot(prof.index, prof[y], color=cmap(i / max(len(years) - 1, 1)), lw=1.6 if y >= 2023 else 1,
-                    label=str(y) + (" (Jan-Sep)" if y == years[-1] else ""))
+                    label=str(y) + (" (Jan-Oct)" if y == years[-1] else ""))
         ax.axhline(0, color="k", lw=0.7)
         ax.set_xlabel("Hour of day (Europe/Berlin, hour starting)")
         ax.set_title(title + " by hour of day")
@@ -127,7 +127,7 @@ def eua_sweep(sweep: pd.DataFrame, eua_actual: dict, out: Path):
     years = list(sweep.columns)
     for i, y in enumerate(years):
         c = cmap(i / max(len(years) - 1, 1))
-        ax.plot(sweep.index, 100 * sweep[y], color=c, lw=1.6, label=str(y) + (" (Jan-Sep)" if y == years[-1] else ""))
+        ax.plot(sweep.index, 100 * sweep[y], color=c, lw=1.6, label=str(y) + (" (Jan-Oct)" if y == years[-1] else ""))
         ea = float(eua_actual[y])
         ax.plot([ea], [100 * np.interp(ea, sweep.index, sweep[y])], "o", color=c, mec="k", ms=5)
     ax.set_xlabel("Flat EUA price assumed for the whole year (EUR/tCO2)")
@@ -145,7 +145,7 @@ def gross_margin(ann: pd.DataFrame, out: Path):
     x = np.arange(len(ann))
     ax.bar(x - 0.2, ann["gm_gas_eur_per_mw"] / 1000, 0.4, color=GAS, label="CCGT (hours with CSS > 0)")
     ax.bar(x + 0.2, ann["gm_coal_eur_per_mw"] / 1000, 0.4, color=COAL, label="Hard coal (hours with CDS > 0)")
-    ax.set_xticks(x, [f"{y}" + ("\n(Jan-Sep)" if y == ann.index[-1] else "") for y in ann.index])
+    ax.set_xticks(x, [f"{y}" + ("\n(Jan-Oct)" if y == ann.index[-1] else "") for y in ann.index])
     ax.set_ylabel("k EUR / MW / year")
     ax.set_title("Hourly spread-option gross margin of a perfectly flexible 1 MW unit (no start costs, no constraints)")
     for i, (g, c) in enumerate(zip(ann["gm_gas_eur_per_mw"], ann["gm_coal_eur_per_mw"])):
@@ -230,6 +230,39 @@ def dispatch_value(tab: pd.DataFrame, sens: pd.DataFrame, out: Path):
     ax.set_ylabel("starts per year (perfect foresight)")
     ax.set_title(f"{units[0]}: starts vs. start wear-and-tear cost")
     ax.legend(frameon=False, fontsize=7.5, ncol=2)
-    _footer(fig, "*2026 = Jan-Sep. Plant parameters illustrative; start C&M from Kumar et al. (2012), NREL.")
+    _footer(fig, "*2026 = Jan-Oct. Plant parameters illustrative; start C&M from Kumar et al. (2012), NREL.")
     fig.tight_layout(rect=(0, 0.02, 1, 1))
     fig.savefig(out); plt.close(fig)
+
+
+def fleet_switch(curves: pd.DataFrame, fleet: pd.DataFrame, monthly: pd.DataFrame, out: Path):
+    """Left: fleet switched share F(EUA) for selected months. Right: EUA needed for 10/50/90 % vs actual EUA."""
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.8))
+    cmap = plt.get_cmap("viridis")
+    for k, col in enumerate(curves.columns):
+        c = cmap(k / max(1, len(curves.columns) - 1))
+        ax[0].plot(curves.index, 100 * curves[col], color=c, lw=1.8, label=col)
+        e = float(monthly.loc[pd.Period(col, freq="M"), "eua"])
+        f = float(fleet.loc[pd.Period(col, freq="M"), "fleet_switched_share"])
+        ax[0].plot([e], [100 * f], "o", color=c, ms=6)
+    ax[0].set_xlabel("EUA (EUR/t)")
+    ax[0].set_ylabel("Gas-coal capacity pairs where gas is cheaper (%)")
+    ax[0].set_title("Fleet switching curve (dots: actual EUA that month)")
+    ax[0].set_xlim(0, 500)
+    ax[0].set_ylim(-2, 102)
+    ax[0].grid(alpha=0.3)
+    ax[0].legend(fontsize=8)
+    t = fleet.index.to_timestamp()
+    ax[1].fill_between(t, fleet["eua_for_10pct"].clip(-50, 400), fleet["eua_for_90pct"].clip(-50, 400),
+                       color="#9ecae1", alpha=0.6, label="EUA for 10-90 % of pairs")
+    ax[1].plot(t, fleet["eua_for_50pct"].clip(-50, 400), color="#08519c", lw=1.6, label="EUA for 50 % of pairs")
+    ax[1].step(t, monthly.loc[fleet.index, "eua"], where="mid", color=CO2, lw=2.0, label="actual EUA (DEHSt)")
+    ax[1].set_ylim(-50, 400)
+    ax[1].set_ylabel("EUR/t (clipped at 400)")
+    ax[1].set_title("EUA needed to switch the fleet, monthly")
+    ax[1].grid(alpha=0.3)
+    ax[1].legend(fontsize=8, loc="upper left")
+    _footer(fig, "Efficiency bands ILLUSTRATIVE (CCGT 45-58 %, coal 35-45 %, 10 bands). Oct 2026 EUA = Q3 carried.")
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(out, dpi=130)
+    plt.close(fig)

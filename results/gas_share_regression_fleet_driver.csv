@@ -1,0 +1,5 @@
+spec,driver,description,tanh_scale_eur_mwh,n,coef_tanh_gap_pp,hac_se,t_stat,r2,pp_per_eur_at_0,swing_pp_-20_+20,coef_share_lag
+static,fleet,gap + linear trend,,94,17.8911,2.3383,7.6513,0.5573,,,
+static_seasonal,fleet,gap + month-of-year + trend,,94,17.2255,1.9573,8.8007,0.615,,,
+within_year,fleet,gap + month-of-year + year fixed effects (explanatory only),,94,13.6389,2.5421,5.3653,0.7124,,,
+arx,fleet,last month's share + gap + trend,,93,9.8605,1.9033,5.1809,0.6904,,,0.5045

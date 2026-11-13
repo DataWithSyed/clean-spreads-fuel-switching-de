@@ -1,5 +1,5 @@
-Fuel months: 2019-01 .. 2026-09 (93)
-Hourly prices: 67919 h, missing 0; generation: 67919 h
+Fuel months: 2019-01 .. 2026-10 (94)
+Hourly prices: 68664 h, missing 0; generation: 68664 h
       hours  baseload_price  mean_css  mean_cds  share_hours_css_pos  share_hours_cds_pos  gm_gas_eur_per_mw  gm_coal_eur_per_mw    eua  mean_switch_price  months_gas_cheaper  months  mean_gas_eur_mwh_th  mean_coal_eur_mwh_th
 year                                                                                                                                                                                                                             
 2019   8760           37.67     -4.01    -16.67                 0.39                 0.08           28872.54             5356.39  24.66              -1.03                  12      12                14.62                 10.74
@@ -9,23 +9,23 @@ year
 2023   8760           95.18    -23.85    -29.54                 0.28                 0.22           59696.72            48452.16  83.68              72.33                   8      12                41.43                 17.39
 2024   8784           78.51    -19.51    -24.81                 0.26                 0.23           70814.72            69402.16  65.01              54.12                   8      12                34.60                 15.60
 2025   8760           89.32    -15.66    -16.66                 0.36                 0.33           88620.65            89975.99  73.86              72.12                   8      12                36.41                 13.61
-2026   6551          107.72    -25.32      0.88                 0.36                 0.55           69691.08           155682.06  76.02             128.72                   2       9                49.78                 13.19
-Spearman(gas share, coal-gas SRMC gap) = 0.522; vs (EUA - switch price) = 0.522; within-year = 0.641
-Gas share of gas+hard coal: 61.1% when gas cheaper vs 52.1% when coal cheaper
+2026   7296          114.00    -27.64      4.49                 0.35                 0.57           78366.87           196856.46  78.63             143.16                   2      10                53.49                 13.30
+Spearman(gas share, coal-gas SRMC gap) = 0.492; vs (EUA - switch price) = 0.492; within-year = 0.592
+Gas share of gas+hard coal: 61.1% when gas cheaper vs 52.6% when coal cheaper
 EUA needed for gas cheaper in >=50% of months: {2019: 0.0, 2020: 0.0, 2021: 37.0, 2022: None, 2023: 67.0, 2024: 47.0, 2025: 66.0, 2026: 119.0}
-Gas share model [static]: tanh scale 30, coef 12.30 pp (HAC se 1.58, t 7.8), R2 0.596, 0.410 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 14.3 pp
-Gas share model [static_seasonal]: tanh scale 30, coef 11.77 pp (HAC se 1.34, t 8.8), R2 0.642, 0.392 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 13.7 pp
-Gas share model [within_year]: tanh scale 30, coef 10.97 pp (HAC se 1.77, t 6.2), R2 0.729, 0.366 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 12.8 pp
-Gas share model [arx]: tanh scale 30, coef 7.13 pp (HAC se 1.22, t 5.8), R2 0.707, 0.238 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 8.3 pp
-Out-of-sample one-step forecasts 2021-01..2026-09 (n=69):
+Gas share model [static]: tanh scale 30, coef 12.01 pp (HAC se 1.60, t 7.5), R2 0.581, 0.400 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 14.0 pp
+Gas share model [static_seasonal]: tanh scale 30, coef 11.57 pp (HAC se 1.38, t 8.4), R2 0.627, 0.386 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 13.5 pp
+Gas share model [within_year]: tanh scale 30, coef 10.81 pp (HAC se 1.79, t 6.1), R2 0.721, 0.360 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 12.6 pp
+Gas share model [arx]: tanh scale 20, coef 5.81 pp (HAC se 1.07, t 5.4), R2 0.693, 0.291 pp per EUR/MWh at gap 0, swing -20..+20 EUR/MWh 8.9 pp
+Out-of-sample one-step forecasts 2021-01..2026-10 (n=70):
           model  rmse_pp  mae_pp  bias_pp  rmse_vs_persistence
-            ar1    6.221   4.841   -0.138               -0.025
-            arx    6.224   4.835   -0.929               -0.025
-    persistence    6.384   4.833   -0.021                0.000
-         static    7.464   5.823   -0.605                0.169
-static_seasonal    8.398   6.205   -1.196                0.315
-  calendar_mean   10.876   9.107   -1.816                0.704
-Leave-one-year-out RMSE (static spec), pp: 2019: 7.48, 2020: 11.09, 2021: 5.12, 2022: 6.13, 2023: 7.03, 2024: 6.42, 2025: 6.99, 2026: 4.21
+            ar1    6.317   4.930   -0.294               -0.024
+            arx    6.387   4.961   -1.103               -0.013
+    persistence    6.470   4.919   -0.176                0.000
+         static    7.612   5.939   -0.795                0.176
+static_seasonal    8.529   6.323   -1.385                0.318
+  calendar_mean   10.959   9.201   -2.014                0.694
+Leave-one-year-out RMSE (static spec), pp: 2019: 6.62, 2020: 11.33, 2021: 4.36, 2022: 6.13, 2023: 6.93, 2024: 6.33, 2025: 7.09, 2026: 6.47
 Dispatch-constrained 1 MW unit (EUR/MW; bound = free switching, pf = perfect-foresight DP, day = day-by-day):
      unit  year  free_switching_bound  pf_gross_margin  day_gross_margin  pf_starts  day_starts  pf_run_hours  pf_capture  day_capture
      CCGT  2019             28872.540        17649.283         15408.137         44          69          3379       0.611        0.534
@@ -35,7 +35,7 @@ Dispatch-constrained 1 MW unit (EUR/MW; bound = free switching, pf = perfect-for
      CCGT  2023             59696.722        31787.307         29700.702         64          77          2431       0.532        0.498
      CCGT  2024             70814.722        40505.417         38648.601         95         113          2081       0.572        0.546
      CCGT  2025             88620.647        53878.911         50428.549        102         128          3054       0.608        0.569
-     CCGT  2026             69691.079        41333.286         39183.389         87          91          2216       0.593        0.562
+     CCGT  2026             78366.868        46444.316         44424.755         90          96          2312       0.593        0.567
 Hard coal  2019              5356.391         1497.238          1149.590          2           4           125       0.280        0.215
 Hard coal  2020              7391.145         3573.524          2891.383          8          12           428       0.483        0.391
 Hard coal  2021            211653.313       198937.753        194918.219         19          35          2854       0.940        0.921
@@ -43,4 +43,46 @@ Hard coal  2022            786172.776       756841.013        750844.078        
 Hard coal  2023             48452.165        21353.946         18227.224         22          33          1504       0.441        0.376
 Hard coal  2024             69402.164        40564.059         37370.562         32          43          1755       0.584        0.538
 Hard coal  2025             89975.992        55053.821         50890.826         43          53          2561       0.612        0.566
-Hard coal  2026            155682.060       120174.669        114390.055         77          81          4244       0.772        0.735
+Hard coal  2026            196856.462       159345.337        153335.987         78          83          4814       0.809        0.779
+Fleet switching: Spearman(gas share, F) = 0.371; within-year = 0.570
+       mean_switched_share  mean_eua  mean_eua_for_50pct  months
+month                                                           
+2019                 0.968    24.660               0.120      12
+2020                 0.997    24.590             -15.839      12
+2021                 0.506    52.470             108.742      12
+2022                 0.000    80.400             367.908      12
+2023                 0.605    83.680              77.261      12
+2024                 0.599    65.010              58.096      12
+2025                 0.503    73.860              76.592      12
+2026                 0.136    78.629             150.484      10
+           spec  coef_tanh_gap_pp  hac_se  t_stat    r2
+         static            17.891   2.338   7.651 0.557
+static_seasonal            17.225   1.957   8.801 0.615
+    within_year            13.639   2.542   5.365 0.712
+            arx             9.861   1.903   5.181 0.690
+                model  rmse_pp  mae_pp  bias_pp  rmse_vs_persistence
+            arx_fleet    5.693   4.480   -0.814               -0.120
+                  ar1    6.317   4.930   -0.294               -0.024
+                  arx    6.387   4.961   -1.103               -0.013
+          persistence    6.470   4.919   -0.176                0.000
+         static_fleet    6.498   5.053    0.154                0.004
+               static    7.612   5.939   -0.795                0.176
+static_seasonal_fleet    7.646   5.948    0.236                0.182
+      static_seasonal    8.529   6.323   -1.385                0.318
+        calendar_mean   10.959   9.201   -2.014                0.694
+DM tests: {"arx_fleet_vs_ar1": {"mean_loss_diff": -7.492497764403438, "dm_stat": -1.6251272739705205, "p_value": 0.10413544253791285, "n": 70}, "arx_fleet_vs_arx": {"mean_loss_diff": -8.386152654008876, "dm_stat": -1.328432680301262, "p_value": 0.18403520929169925, "n": 70}, "static_fleet_vs_static": {"mean_loss_diff": -15.715039063169238, "dm_stat": -1.59134824167039, "p_value": 0.1115312256239922, "n": 70}}
+      arx_fleet   ar1   arx  static_fleet  static
+year                                             
+2021       5.77  5.61  8.52          6.02   10.14
+2022       6.55  7.22  6.47          7.25    7.11
+2023       3.74  4.32  4.23          5.74    7.29
+2024       6.19  6.92  6.31          7.30    7.44
+2025       6.44  7.60  6.59          7.30    7.00
+2026       4.79  5.48  5.17          4.66    5.70
+Fleet switching last 4 months:
+           eua  fleet_switched_share  eua_for_10pct  eua_for_50pct  eua_for_90pct  pair_min  pair_max
+month                                                                                                
+2026-07  82.52                   0.0         110.99         150.94         209.33     89.46    266.91
+2026-08  82.52                   0.0         138.98         186.22         255.20    113.56    323.27
+2026-09  82.52                   0.0         181.83         240.60         326.32    150.24    410.99
+2026-10  82.52                   0.0         217.20         285.80         385.79    180.37    484.60

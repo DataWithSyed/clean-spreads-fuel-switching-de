@@ -45,15 +45,39 @@ def switching_price(p_gas, p_coal, eta_g, eta_c, ef_g, ef_c, vom_g=0.0, vom_c=0.
     return np.where(np.asarray(den) > 0, num / den, np.nan)
 
 
-def eua_monthly(index: pd.PeriodIndex, eua_by_year: dict) -> pd.Series:
+def eua_monthly(index: pd.PeriodIndex, eua_by_year: dict, eua_by_quarter: dict | None = None,
+                carry_forward: bool = False) -> pd.Series:
+    """Monthly EUA (EUR/t): quarterly value where given (e.g. "2026Q3"), else the annual value.
+
+    With ``carry_forward`` a month after the last published quarter of a year that has quarterly values
+    takes the last published quarter (flagged as "carried" by :func:`eua_source`).
+    """
+    return eua_with_source(index, eua_by_year, eua_by_quarter, carry_forward)[0]
+
+
+def eua_with_source(index: pd.PeriodIndex, eua_by_year: dict, eua_by_quarter: dict | None = None,
+                    carry_forward: bool = False) -> tuple[pd.Series, pd.Series]:
     eua = {int(k): float(v) for k, v in eua_by_year.items()}
-    return pd.Series([eua[p.year] for p in index], index=index, name="eua")
+    q = {pd.Period(str(k), freq="Q"): float(v) for k, v in (eua_by_quarter or {}).items()}
+    vals, src = [], []
+    for p in index:
+        pq = p.asfreq("Q")
+        if pq in q:
+            vals.append(q[pq]); src.append("quarterly")
+            continue
+        same_year = [k for k in q if k.year == p.year and k < pq]
+        if carry_forward and same_year:
+            vals.append(q[max(same_year)]); src.append("carried")
+        else:
+            vals.append(eua[p.year]); src.append("annual")
+    return pd.Series(vals, index=index, name="eua"), pd.Series(src, index=index, name="eua_source")
 
 
 def monthly_table(fuels_eur: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     g, c = cfg["gas_plant"], cfg["coal_plant"]
     m = fuels_eur.copy()
-    m["eua"] = eua_monthly(m.index, cfg["eua_eur_per_t"])
+    m["eua"], m["eua_source"] = eua_with_source(m.index, cfg["eua_eur_per_t"], cfg.get("eua_eur_per_t_quarterly"),
+                                                cfg.get("eua_carry_forward_last_quarter", False))
     m["fuel_gas"] = fuel_cost(m["gas_eur_mwh_th"], g["efficiency"], g["vom_eur_per_mwh_e"])
     m["fuel_coal"] = fuel_cost(m["coal_eur_mwh_th"], c["efficiency"], c["vom_eur_per_mwh_e"])
     m["ci_gas"] = carbon_intensity(g["emission_factor_t_per_mwh_th"], g["efficiency"])
@@ -98,7 +122,7 @@ def annual_summary(h: pd.DataFrame, monthly: pd.DataFrame) -> pd.DataFrame:
         "gm_coal_eur_per_mw": h["cds"].clip(lower=0).groupby(y).sum(),
     })
     my = monthly.index.year
-    out["eua"] = monthly.groupby(my)["eua"].first()
+    out["eua"] = monthly.groupby(my)["eua"].mean()   # annual value, or mean of quarterly months
     out["mean_switch_price"] = monthly.groupby(my)["switch_price"].mean()
     out["months_gas_cheaper"] = monthly.groupby(my)["gas_cheaper"].sum()
     out["months"] = monthly.groupby(my).size()

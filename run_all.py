@@ -15,7 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from spreads import data, dispatch, model, plots, regression  # noqa: E402
+from spreads import data, dispatch, fleet_switch, model, plots, regression  # noqa: E402
 
 FIG, RES = ROOT / "figures", ROOT / "results"
 
@@ -62,10 +62,42 @@ def main(refresh: bool = False) -> dict:
     eua_needed_50 = {int(y): (float(sweep.index[np.argmax(sweep[y].values >= 0.5)]) if (sweep[y] >= 0.5).any() else None)
                      for y in sweep.columns}
 
+    # --- fleet-level switching curve (efficiency bands) and its reality check
+    fcfg = cfg["fleet_switch"]
+    fleet = fleet_switch.monthly_fleet_switch(m, cfg, n=fcfg["n_bands"])
+    curves = fleet_switch.curve(m, cfg, fcfg["curve_months"], np.arange(0.0, 501.0, 1.0), n=fcfg["n_bands"])
+    gm = gm.join(fleet[["fleet_switched_share"]], how="left")
+    rho_fleet = model.spearman(gm["gas_share_gas_coal"], gm["fleet_switched_share"])
+    rho_fleet_within = model.spearman(
+        gm["gas_share_gas_coal"] - gm.groupby(yr)["gas_share_gas_coal"].transform("mean"),
+        gm["fleet_switched_share"] - gm.groupby(yr)["fleet_switched_share"].transform("mean"))
+    reg_fleet = regression.explanatory_table(gm, driver="fleet")
+    fc_fleet = regression.expanding_forecast(gm, start=24, specs=("static", "static_seasonal", "arx"), driver="fleet")
+    fleet_year = fleet.groupby(fleet.index.year).agg(
+        mean_switched_share=("fleet_switched_share", "mean"), mean_eua=("eua", "mean"),
+        mean_eua_for_50pct=("eua_for_50pct", "mean"), months=("eua", "size"))
+    fleet_out = fleet.copy(); fleet_out.index = fleet_out.index.astype(str)
+    fleet_out.join(m_src := m[["eua_source"]].set_axis(m.index.astype(str))).round(3).to_csv(
+        RES / "fleet_switching_monthly.csv", index_label="month")
+    curves.round(4).to_csv(RES / "fleet_switching_curves.csv")
+    fleet_year.round(3).to_csv(RES / "fleet_switching_annual.csv", index_label="year")
+    reg_fleet.round(4).to_csv(RES / "gas_share_regression_fleet_driver.csv", index=False)
+
     # --- statistical model of gas share vs SRMC gap (explanatory fit + out-of-sample forecast check)
     reg = regression.explanatory_table(gm)
     fc = regression.expanding_forecast(gm, start=24)
     scores = regression.forecast_scores(fc)
+    fc_cmp = fc.merge(fc_fleet[["month", "static", "static_seasonal", "arx"]].rename(
+        columns={"static": "static_fleet", "static_seasonal": "static_seasonal_fleet", "arx": "arx_fleet"}), on="month")
+    scores_cmp = regression.forecast_scores(fc_cmp)
+    scores_cmp.round(4).to_csv(RES / "gas_share_forecast_scores_fleet_vs_tanh.csv", index=False)
+    err = {c: fc_cmp[c].to_numpy() - fc_cmp["actual"].to_numpy() for c in ("arx_fleet", "ar1", "arx", "static_fleet", "static")}
+    dm = {f"{a}_vs_{b}": regression.diebold_mariano(err[a], err[b])
+          for a, b in (("arx_fleet", "ar1"), ("arx_fleet", "arx"), ("static_fleet", "static"))}
+    yrs = pd.PeriodIndex(fc_cmp["month"], freq="M").year
+    by_year = pd.DataFrame({c: pd.Series(err[c] ** 2).groupby(yrs).mean() ** 0.5 for c in err})
+    by_year.index.name = "year"
+    by_year.round(3).to_csv(RES / "gas_share_forecast_rmse_by_year_fleet_vs_tanh.csv")
     loyo = regression.leave_one_year_out(gm, "static")
 
     # --- dispatch-constrained value (min stable generation, part load, min up/down, start costs)
@@ -100,10 +132,11 @@ def main(refresh: bool = False) -> dict:
     plots.clean_spreads_monthly(h, FIG / "clean_spreads_monthly.png")
     plots.hour_profile(css_prof, cds_prof, FIG / "spreads_hour_of_day.png")
     plots.gas_share_scatter(gm, rho, FIG / "gas_share_vs_srmc_gap.png")
-    plots.eua_sweep(sweep, cfg["eua_eur_per_t"], FIG / "eua_sweep_gas_vs_coal.png")
+    plots.eua_sweep(sweep, m.groupby(m.index.year)["eua"].mean().to_dict(), FIG / "eua_sweep_gas_vs_coal.png")
     plots.gross_margin(ann, FIG / "spread_option_gross_margin.png")
     plots.gas_share_model(gm, reg.set_index("spec").loc["static"], fc, scores, FIG / "gas_share_model.png")
     plots.dispatch_value(dtab, dsens, FIG / "dispatch_constrained_value.png")
+    plots.fleet_switch(curves, fleet, m, FIG / "fleet_switching_curve.png")
 
     peak = m["switch_price"].idxmax()
     summary = {
@@ -126,8 +159,21 @@ def main(refresh: bool = False) -> dict:
             "leave_one_year_out_static_rmse_pp": json.loads(loyo.set_index("year")["rmse_pp"].round(3).to_json()),
         },
         "dispatch_constrained": json.loads(dtab.round(4).to_json(orient="records")),
+        "fleet_switching": {
+            "n_bands": fcfg["n_bands"],
+            "spearman_gas_share_vs_fleet_share": round(rho_fleet, 3),
+            "spearman_within_year_fleet": round(rho_fleet_within, 3),
+            "annual": json.loads(fleet_year.round(3).to_json(orient="index")),
+            "last_month": {"month": str(fleet.index[-1]),
+                           **{k: round(float(v), 2) for k, v in fleet.iloc[-1].items()}},
+            "explanatory_fleet_driver": json.loads(reg_fleet.drop(columns="description").round(4).to_json(orient="records")),
+            "forecast_scores_fleet_vs_tanh": json.loads(scores_cmp.round(4).to_json(orient="records")),
+            "diebold_mariano_squared_error": {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in dm.items()},
+            "forecast_rmse_by_year": json.loads(by_year.round(3).to_json(orient="index")),
+        },
         "annual": json.loads(ann.round(3).to_json(orient="index")),
-        "notes": ["2026 covers Jan-Sep; Q3 2026 uses the H1 2026 DEHSt EUA average (no published Q3 figure yet).",
+        "notes": ["2026 covers Jan-Oct; 2026 EUA uses DEHSt quarterly VWAPs Q1 75.95 / Q2 76.12 / Q3 82.52 EUR/t; "
+                  "October 2026 carries Q3 (no DEHSt figure found).",
                   "Spreads use monthly fuel prices and an annual-average EUA: intra-month fuel/carbon moves are ignored."],
     }
     (RES / "summary.json").write_text(json.dumps(summary, indent=2))
@@ -145,6 +191,13 @@ def main(refresh: bool = False) -> dict:
     say("Dispatch-constrained 1 MW unit (EUR/MW; bound = free switching, pf = perfect-foresight DP, day = day-by-day):")
     say(dtab[["unit", "year", "free_switching_bound", "pf_gross_margin", "day_gross_margin", "pf_starts", "day_starts",
               "pf_run_hours", "pf_capture", "day_capture"]].round(3).to_string(index=False))
+    say(f"Fleet switching: Spearman(gas share, F) = {rho_fleet:.3f}; within-year = {rho_fleet_within:.3f}")
+    say(fleet_year.round(3).to_string())
+    say(reg_fleet[["spec", "coef_tanh_gap_pp", "hac_se", "t_stat", "r2"]].round(3).to_string(index=False))
+    say(scores_cmp.round(3).to_string(index=False))
+    say("DM tests: " + json.dumps(dm))
+    say(by_year.round(2).to_string())
+    say("Fleet switching last 4 months:\n" + fleet.tail(4).round(2).to_string())
     (RES / "run_log.txt").write_text("\n".join(log) + "\n")
     return summary
 
