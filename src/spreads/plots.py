@@ -266,3 +266,37 @@ def fleet_switch(curves: pd.DataFrame, fleet: pd.DataFrame, monthly: pd.DataFram
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out, dpi=130)
     plt.close(fig)
+
+
+def fundamentals_model(gmf: pd.DataFrame, reg_fund: pd.DataFrame, scores_fund: pd.DataFrame, out: Path):
+    """Left: effect of a 1-SD move in each driver on the gas share (pp, +/- 2 HAC s.e.), fleet driver, with and
+    without year effects. Right: out-of-sample RMSE of the nowcasts with and without fundamentals."""
+    from .regression import _frame
+    d = _frame(gmf)
+    sd = {"tanh_gap": d["fleet"].std(), "heat_k": d["heat_k"].std(), "vres_share_pct": d["vres_share_pct"].std(),
+          "net_import_share_pct": d["net_import_share_pct"].std()}
+    labels = {"tanh_gap": "fleet switched share F", "heat_k": "heat proxy (15 °C − T)",
+              "vres_share_pct": "wind+solar % of load", "net_import_share_pct": "net imports % of load"}
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+    r = reg_fund[reg_fund["driver"] == "fleet"].set_index("spec")
+    y = np.arange(len(sd))
+    for off, spec, c in ((-0.15, "static_fund", GAS), (0.15, "within_year_fund", PWR)):
+        b = np.array([r.loc[spec, f"coef_{k}"] * sd[k] for k in sd])
+        se = np.array([abs(r.loc[spec, f"coef_{k}"] / r.loc[spec, f"t_{k}"]) * sd[k] for k in sd])
+        ax[0].errorbar(b, y + off, xerr=2 * se, fmt="o", color=c, capsize=3,
+                       label={"static_fund": "trend only", "within_year_fund": "month + year fixed effects"}[spec])
+    ax[0].axvline(0, color="k", lw=0.7)
+    ax[0].set_yticks(y, [labels[k] for k in sd])
+    ax[0].set_xlabel("pp of gas share per 1 SD of the driver (± 2 HAC s.e.)")
+    ax[0].set_title("Full-sample fits, all drivers together", fontsize=9)
+    ax[0].legend(fontsize=7.5)
+    s = scores_fund.sort_values("rmse_pp")
+    ax[1].barh(s["model"], s["rmse_pp"], color=[PWR if "fund" in m else "grey" for m in s["model"]])
+    for i, v in enumerate(s["rmse_pp"]):
+        ax[1].text(v + 0.05, i, f"{v:.2f}", va="center", fontsize=7.5)
+    ax[1].set_xlabel("RMSE, pp of gas share (one month ahead, expanding window)")
+    ax[1].set_title("Out-of-sample nowcasts; red = with fundamentals", fontsize=9)
+    ax[1].tick_params(axis="y", labelsize=7.5)
+    _footer(fig, "Temperature: Deutscher Wetterdienst (DWD CDC).")
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(out); plt.close(fig)

@@ -15,7 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from spreads import data, dispatch, fleet_switch, model, plots, regression  # noqa: E402
+from spreads import data, dispatch, fleet_switch, fundamentals, model, plots, regression  # noqa: E402
 
 FIG, RES = ROOT / "figures", ROOT / "results"
 
@@ -100,6 +100,36 @@ def main(refresh: bool = False) -> dict:
     by_year.round(3).to_csv(RES / "gas_share_forecast_rmse_by_year_fleet_vs_tanh.csv")
     loyo = regression.leave_one_year_out(gm, "static")
 
+    # --- fundamentals: heat demand (DWD temperature), wind+solar and net imports (Energy-Charts)
+    fund = fundamentals.monthly_fundamentals(start, end, refresh)
+    heat_check = fundamentals.validate_heat_proxy(fund["heat_k"], fundamentals.load_eurostat_hdd(refresh))
+    gmf = gm.join(fund, how="left")
+    assert not gmf[list(regression.FUND_COLS)].isna().any().any(), "missing fundamentals"
+    reg_fund = pd.concat([regression.explanatory_table_fund(gmf, driver=dv) for dv in ("fleet", "tanh")],
+                         ignore_index=True)
+    fc_fund = regression.expanding_forecast(gmf, start=24, specs=("arx", "arx_fund", "ar1_fund", "static_seasonal_fund"),
+                                            driver="fleet")
+    fc_fund = fc_fund.rename(columns={"arx": "arx_fleet", "arx_fund": "arx_fleet_fund",
+                                      "static_seasonal_fund": "static_seasonal_fleet_fund"})
+    ex = regression.expanding_forecast_fund_exante(gmf, start=24, spec="arx_fund", driver="fleet")
+    fc_fund["arx_fleet_fund_exante"] = ex["arx_fund_exante"].to_numpy()
+    fc_fund = fc_fund.merge(fc[["month", "ar1"]], on="month")
+    scores_fund = regression.forecast_scores(fc_fund)
+    errf = {c: fc_fund[c].to_numpy() - fc_fund["actual"].to_numpy()
+            for c in ("arx_fleet_fund", "arx_fleet_fund_exante", "arx_fleet", "ar1", "ar1_fund", "persistence")}
+    dm_fund = {f"{a}_vs_{b}": regression.diebold_mariano(errf[a], errf[b])
+               for a, b in (("arx_fleet_fund", "arx_fleet"), ("arx_fleet_fund", "ar1"), ("ar1_fund", "ar1"),
+                            ("arx_fleet_fund", "ar1_fund"), ("arx_fleet_fund_exante", "arx_fleet"))}
+    yrs_f = pd.PeriodIndex(fc_fund["month"], freq="M").year
+    by_year_fund = pd.DataFrame({c: pd.Series(errf[c] ** 2).groupby(yrs_f).mean() ** 0.5 for c in errf})
+    by_year_fund.index.name = "year"
+    fund_out = fund.copy(); fund_out.index = fund_out.index.astype(str)
+    fund_out.round(3).to_csv(RES / "monthly_fundamentals.csv", index_label="month")
+    reg_fund.round(4).to_csv(RES / "gas_share_regression_fundamentals.csv", index=False)
+    fc_fund.round(3).to_csv(RES / "gas_share_forecast_oos_fundamentals.csv", index=False)
+    scores_fund.round(4).to_csv(RES / "gas_share_forecast_scores_fundamentals.csv", index=False)
+    by_year_fund.round(3).to_csv(RES / "gas_share_forecast_rmse_by_year_fundamentals.csv")
+
     # --- dispatch-constrained value (min stable generation, part load, min up/down, start costs)
     dcfg = cfg["dispatch"]
     ug = dispatch.unit_from_cfg(cfg["gas_plant"], dcfg["gas"], "CCGT")
@@ -137,6 +167,7 @@ def main(refresh: bool = False) -> dict:
     plots.gas_share_model(gm, reg.set_index("spec").loc["static"], fc, scores, FIG / "gas_share_model.png")
     plots.dispatch_value(dtab, dsens, FIG / "dispatch_constrained_value.png")
     plots.fleet_switch(curves, fleet, m, FIG / "fleet_switching_curve.png")
+    plots.fundamentals_model(gmf, reg_fund, scores_fund, FIG / "gas_share_fundamentals.png")
 
     peak = m["switch_price"].idxmax()
     summary = {
@@ -171,6 +202,13 @@ def main(refresh: bool = False) -> dict:
             "diebold_mariano_squared_error": {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in dm.items()},
             "forecast_rmse_by_year": json.loads(by_year.round(3).to_json(orient="index")),
         },
+        "fundamentals": {
+            "heat_proxy_vs_eurostat_hdd": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in heat_check.items()},
+            "explanatory": json.loads(reg_fund.drop(columns="description").round(4).to_json(orient="records")),
+            "forecast_scores": json.loads(scores_fund.round(4).to_json(orient="records")),
+            "diebold_mariano_squared_error": {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in dm_fund.items()},
+            "forecast_rmse_by_year": json.loads(by_year_fund.round(3).to_json(orient="index")),
+        },
         "annual": json.loads(ann.round(3).to_json(orient="index")),
         "notes": ["2026 covers Jan-Oct; 2026 EUA uses DEHSt quarterly VWAPs Q1 75.95 / Q2 76.12 / Q3 82.52 EUR/t; "
                   "October 2026 carries Q3 (no DEHSt figure found).",
@@ -197,6 +235,11 @@ def main(refresh: bool = False) -> dict:
     say(scores_cmp.round(3).to_string(index=False))
     say("DM tests: " + json.dumps(dm))
     say(by_year.round(2).to_string())
+    say("Heat proxy vs Eurostat HDD: " + json.dumps(heat_check))
+    say(reg_fund.drop(columns="description").round(3).to_string(index=False))
+    say(scores_fund.round(3).to_string(index=False))
+    say("DM tests (fundamentals): " + json.dumps(dm_fund))
+    say(by_year_fund.round(2).to_string())
     say("Fleet switching last 4 months:\n" + fleet.tail(4).round(2).to_string())
     (RES / "run_log.txt").write_text("\n".join(log) + "\n")
     return summary

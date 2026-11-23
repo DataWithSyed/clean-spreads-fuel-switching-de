@@ -16,6 +16,8 @@ gas / hard-coal generation. From these it computes:
 * a **statistical model of the gas share vs. the spread** (saturating regression with HAC errors) and an honest
   **out-of-sample forecast test** against naive baselines,
 * the **hour-of-day shape** of spreads (solar cannibalisation) and a simple hourly **spread-option gross margin**,
+* a test of whether the spread effect **survives heat-demand, wind/solar and import controls** (DWD temperature, Energy-Charts),
+  in sample and out of sample,
 * a **dispatch-constrained valuation** of a 1 MW CCGT and hard-coal unit (minimum stable generation, part-load
   efficiency, minimum up/down times, start costs) by exact dynamic programming, under perfect foresight and under
   day-by-day commitment, to show how much of that free-switching margin a real unit can actually capture.
@@ -67,7 +69,7 @@ flexible 1 MW unit (no start costs, ramping or outages), so it is an upper bound
   does not beat an AR(1) on the share alone (RMSE **6.39 vs 6.32 pp**). AR(1) is only **2.4 %** better than plain
   persistence (6.47 pp), and gap-only models are worse (7.61 pp). The fleet switching curve does better (next bullet). So the spread is a real driver, but month to month
   the share is mostly persistent and the rest is driven by things this data does not contain (CHP heat demand,
-  outages, wind/solar, imports, closures).
+  outages, wind/solar, imports, closures). A later extension adds heat, wind/solar and imports: they are significant in sample but do not improve the out-of-sample nowcast (see below).
 * **A real CCGT captures only 53–77 % of the free-switching margin, and less since 2023.** With minimum stable
   generation (CCGT 45 %, coal 40 %), part-load efficiency loss, minimum up/down times (4 h / 8 h) and start costs
   (NREL warm-start wear-and-tear + start fuel and its CO2), the perfect-foresight CCGT gross margin is **127.7 k€/MW**
@@ -89,6 +91,22 @@ flexible 1 MW unit (no start costs, ramping or outages), so it is an upper bound
   and the gap-only static model improves from 7.61 to 6.50 pp. The gain is **not statistically significant** on 70 months
   (Diebold–Mariano on squared errors: p = 0.10 vs AR(1), 0.18 vs the tanh ARX, 0.11 static vs static), so treat it as a
   promising, not a proven, improvement.
+* **The price signal survives weather, renewables and imports, but those controls do not improve the forecast (negative result).**
+  To test the omitted drivers named in earlier limitations, three monthly fundamentals were added: a heat-demand proxy
+  max(15 °C − T, 0) from the DWD Germany area-mean temperature (it tracks Eurostat monthly heating degree days with
+  r = **0.993** over the 84 months 2019–2025 where both exist), the wind + solar share of load (25.7–59.0 %), and the net-import
+  share of load (−16.0 to +16.1 %, both Energy-Charts). In sample, the fleet switched share stays strongly significant:
+  **11.7 pp per unit share (t 5.0)** with month and year fixed effects, down from 13.6 pp (t 5.4) without the controls,
+  and 14.1 pp (t 6.1) vs 17.9 pp with only a trend. Net imports are the strongest new driver (+0.63 pp of gas share per pp
+  of load, t 3.1 with fixed effects, ≈ +4.3 pp per SD); more wind and solar goes with a higher gas share of gas + coal
+  (+0.16 pp per pp, t 1.4 with fixed effects, t 2.3 with trend only). The heat proxy is not significant once month
+  effects absorb seasonality (t 0.8). R² rises only from 0.71 to 0.74. **Out of sample the controls hurt**: the
+  conditional nowcast with the same month's realised fundamentals has RMSE **6.17 pp vs 5.69** for the fleet ARX without them
+  (DM p = 0.12), and with calendar-month averages in place of the unknown month's fundamentals it falls to **7.84 pp**
+  (bias −4.5 pp, DM p < 0.001). The averages are stale because the wind/solar share rose and Germany moved from net exporter
+  to net importer and back. Adding the fundamentals to AR(1) changes nothing (6.35 vs 6.32, p = 0.92). With 3 extra
+  parameters and 24–93 training months the gain in fit does not carry over, so the **fleet ARX stays the recommended
+  nowcast**.
 * **Solar is reshaping the spreads.** In 2026 (Jan–Oct) the average midday (13:00) clean spark spread is about **−98 €/MWh**, while the evening
   peak (20:00) is about **+34 €/MWh**. Thermal value now sits in the evening ramp, which is also where BESS competes.
 
@@ -117,6 +135,10 @@ flexible 1 MW unit (no start costs, ramping or outages), so it is an upper bound
 
 **Fleet switching curve** (share of gas–coal capacity pairs where gas is cheaper vs EUA; EUA needed to switch 10–90 % of pairs)
 ![Fleet switching curve](figures/fleet_switching_curve.png)
+
+**Gas share with fundamental controls** (heat proxy, wind + solar, net imports): effect sizes and out-of-sample RMSE.
+
+![Gas share fundamentals](figures/gas_share_fundamentals.png)
 
 **Spreads by hour of day** (solar cannibalisation of midday hours)
 ![Hour of day](figures/spreads_hour_of_day.png)
@@ -163,6 +185,14 @@ switching price    EUA* = (F_gas − F_coal) / (c_coal − c_gas)      gas is ch
   This equals the probability that a random MW of gas is cheaper than a random MW of hard coal. Its 10 / 50 / 90 % quantiles give
   the EUA needed to switch that share of pairs. In the gas-share regression and forecast test, F replaces tanh(gap / s). It
   needs no scale, so nothing is tuned inside the training windows. A Diebold–Mariano test (Newey-West, 3 lags) compares squared errors.
+* **Fundamental controls** (`src/spreads/fundamentals.py`). Heat proxy = max(15 °C − T_month, 0), from the DWD monthly
+  area-mean temperature for Germany (15 °C is the heating threshold in the Eurostat degree-day definition; a monthly mean is
+  used because the period needs no daily data, and it is validated against Eurostat `nrg_chdd_m` HDD for Germany, which
+  ends in Dec 2025). Wind (onshore + offshore) + solar and net cross-border trading (positive = import) are monthly mean MW from
+  the Energy-Charts `public_power` files, divided by mean load. `<spec>_fund` adds the three to a spec. Full-sample fits use
+  Newey-West s.e. (3 lags). The out-of-sample test uses the same expanding window as above, in two versions: *conditional*
+  (this month's realised fundamentals, like the prices) and *ex ante* (each fundamental replaced by its same-calendar-month
+  mean in the training window).
 * **Dispatch-constrained value** (`src/spreads/dispatch.py`). Per MW of capacity, the unit is either off or on
   between minimum stable generation P_min and full load. Heat input is linear in output: at P_min the efficiency is
   η_full − Δη, and the incremental heat rate above P_min is set so that full load has η_full. When on, output is
@@ -208,6 +238,9 @@ All values are in [`config/assumptions.yaml`](config/assumptions.yaml). Edit it 
 | Monthly USD per EUR reference rate | [ECB Data Portal](https://data.ecb.europa.eu/), series `EXR.M.USD.EUR.SP00.A` | ECB statistics reuse policy (free reuse with source acknowledged) |
 | Annual average EUA auction price, Germany, 2019–2025 | DEHSt (German Emissions Trading Authority at UBA), ["Versteigerungsergebnisse seit 2012"](https://www.dehst.de/DE/Themen/EU-ETS-1/EU-ETS-1-Informationen/Versteigerung/versteigerung_node.html), source EEX/DEHSt | Individual figures cited as reference values |
 | 2026 quarterly EUA VWAP (Q1 75.95, Q2 76.12, Q3 82.52 €/t) | DEHSt, *German Auctioning of Emission Allowances*, quarterly reports Q1, Q2 and Q3 2026 | Individual figures cited as reference values |
+| Germany monthly area-mean air temperature, 1881–Oct 2026 | Deutscher Wetterdienst, [Climate Data Center, regional averages](https://opendata.dwd.de/climate_environment/CDC/regional_averages_DE/monthly/air_temperature_mean/) (`regional_averages_tm_MM.txt`, column *Deutschland*) | DWD open data, source to be credited ("Quelle: Deutscher Wetterdienst") |
+| Germany monthly heating degree days (validation only, 2019–2025) | Eurostat `nrg_chdd_m` | Eurostat reuse policy (free reuse with acknowledgement) |
+| Germany wind, solar, load, cross-border trading | [Energy-Charts API](https://api.energy-charts.info/), `/public_power?country=de` (same files as above) | **CC BY 4.0** |
 | CO2 emission factors | IPCC (2006), *2006 IPCC Guidelines for National Greenhouse Gas Inventories*, Vol. 2, Ch. 2, Table 2.2 | Cited values |
 
 **No raw data is redistributed.** `run_all.py` downloads the source files into `data/raw/`, which is git-ignored.
@@ -222,7 +255,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 python run_all.py              # first run downloads ~45 MB into data/raw/ (cached), then ~5 s
 python run_all.py --refresh    # force re-download
-pytest -q                      # 27 unit tests
+pytest -q                      # 33 unit tests
 ```
 
 Outputs: `results/summary.json` (headline numbers), `results/annual_summary.csv`, `results/monthly_srmc_switching.csv`,
@@ -232,7 +265,9 @@ Outputs: `results/summary.json` (headline numbers), `results/annual_summary.csv`
 `results/dispatch_start_cost_sensitivity.csv`, `results/fleet_switching_monthly.csv`, `results/fleet_switching_annual.csv`,
 `results/fleet_switching_curves.csv`, `results/gas_share_regression_fleet_driver.csv`,
 `results/gas_share_forecast_scores_fleet_vs_tanh.csv`, `results/gas_share_forecast_rmse_by_year_fleet_vs_tanh.csv`,
-`results/run_log.txt`, and the ten figures in `figures/`.
+`results/monthly_fundamentals.csv`, `results/gas_share_regression_fundamentals.csv`,
+`results/gas_share_forecast_oos_fundamentals.csv`, `results/gas_share_forecast_scores_fundamentals.csv`,
+`results/gas_share_forecast_rmse_by_year_fundamentals.csv`, `results/run_log.txt`, and the eleven figures in `figures/`.
 
 ## Repository layout
 
@@ -244,11 +279,13 @@ src/spreads/
   regression.py           # gas share vs SRMC gap: HAC regression, expanding-window forecast test
   dispatch.py             # unit commitment DP: min stable gen, part load, min up/down, start costs
   fleet_switch.py         # efficiency-band fleet switching curve (pair switching prices, switched share)
+  fundamentals.py         # DWD heat proxy, wind/solar and net-import shares, Eurostat HDD check
   plots.py                # figures
 run_all.py                # end-to-end pipeline
 tests/test_model.py       # unit tests (unit conversions, SRMC equality at EUA*, band ordering, sweep, regression)
 tests/test_dispatch.py    # DP vs brute force, bound ordering, part-load curve, DST day blocks
 tests/test_fleet_switch.py  # bands, pair prices vs plant formula, CDF vs brute force, quarterly EUA, DM test
+tests/test_fundamentals.py  # DWD parser, heat proxy, coefficient recovery, ex-ante nowcast ignores target-month data
 ```
 
 ## Limitations
@@ -259,7 +296,7 @@ tests/test_fleet_switch.py  # bands, pair prices vs plant formula, CDF vs brute 
   carbon-price charts use Montel data that is not downloadable, ICAP's downloadable weekly series is ICE data under
   ICAP's terms of use, and EEX end-of-day files are a paid product. DEHSt's quarterly auction reports are now used for 2026.
 * **The gas-share model is a correlational time-series fit on 93 monthly points.** The tanh scale was chosen by fit, the
-  crisis year 2022 has high leverage, and the regressors leave out heat demand, renewables, outages and imports, so the
+  crisis year 2022 has high leverage, and even with the heat, wind/solar and import controls the model leaves out outages, closures and CHP heat contracts, so the
   coefficients describe association, not a causal switching elasticity.
 * **Generic plants.** Real fleets have a distribution of efficiencies, part-load penalties, start-up costs, minimum stable
   generation, must-run CHP heat obligations, gas transport/storage costs and coal logistics. The switching band shows only part of this spread.

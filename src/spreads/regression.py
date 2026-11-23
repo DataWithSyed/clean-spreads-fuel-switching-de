@@ -42,12 +42,27 @@ def _frame(gm: pd.DataFrame) -> pd.DataFrame:
                       "month": np.asarray(gm.index.month), "year": np.asarray(gm.index.year)}, index=gm.index)
     if "fleet_switched_share" in gm:
         d["fleet"] = gm["fleet_switched_share"].to_numpy()
+    for c in FUND_COLS:
+        if c in gm:
+            d[c] = gm[c].to_numpy()
     d["t"] = np.arange(len(d)) / 12.0
     d["share_lag"] = d["share"].shift(1)
     return d
 
 
+FUND_COLS = ("heat_k", "vres_share_pct", "net_import_share_pct")
+
+
 def design(d: pd.DataFrame, spec: str, s: float, driver: str = "tanh") -> tuple[np.ndarray, list[str]]:
+    """Regressor matrix; ``<spec>_fund`` adds the fundamental controls in FUND_COLS
+    (heat-demand proxy, wind+solar share of load, net-import share of load) to ``<spec>``."""
+    if spec.endswith("_fund"):
+        X, names = _design(d, spec[: -len("_fund")], s, driver)
+        return np.column_stack([X] + [d[c].to_numpy() for c in FUND_COLS]), names + list(FUND_COLS)
+    return _design(d, spec, s, driver)
+
+
+def _design(d: pd.DataFrame, spec: str, s: float, driver: str = "tanh") -> tuple[np.ndarray, list[str]]:
     """Regressor matrix for a named specification (``spec`` in SPECS).
 
     ``driver="tanh"``: tanh(gap / s) of the base-plant SRMC gap. ``driver="fleet"``: the fleet switched share
@@ -77,6 +92,11 @@ SPECS = {
     "within_year": "gap + month-of-year + year fixed effects (explanatory only)",
     "arx": "last month's share + gap + trend",
     "ar1": "last month's share only (no gap)",
+    "static_fund": "gap + trend + heat, wind/solar and import controls",
+    "static_seasonal_fund": "gap + month-of-year + trend + fundamentals",
+    "within_year_fund": "gap + month-of-year + year FE + fundamentals (explanatory only)",
+    "arx_fund": "last month's share + gap + trend + fundamentals",
+    "ar1_fund": "last month's share + fundamentals (no gap)",
 }
 
 
@@ -112,6 +132,48 @@ def explanatory_table(gm: pd.DataFrame, lags: int = 3, driver: str = "tanh") -> 
                      "swing_pp_-20_+20": b * (np.tanh(20 / s) - np.tanh(-20 / s)) if driver == "tanh" else np.nan,
                      "coef_share_lag": f["beta"][names.index("share_lag")] if "share_lag" in names else np.nan})
     return pd.DataFrame(rows)
+
+
+def explanatory_table_fund(gm: pd.DataFrame, lags: int = 3, driver: str = "fleet") -> pd.DataFrame:
+    """Does the price driver survive heat / renewables / import controls? Full-sample HAC fits with and without them."""
+    d = _frame(gm)
+    rows = []
+    for spec in ("static", "static_fund", "within_year", "within_year_fund", "arx", "arx_fund", "ar1_fund"):
+        s = best_scale(d, spec, driver=driver)
+        X, names = design(d, spec, s, driver)
+        ok = ~np.isnan(X).any(axis=1)
+        f = hac_ols(X[ok], d["share"].to_numpy()[ok], lags)
+        row = {"spec": spec, "driver": driver, "description": SPECS[spec], "n": f["n"], "r2": f["r2"]}
+        for c in ("tanh_gap",) + FUND_COLS + ("share_lag",):
+            if c in names:
+                k = names.index(c)
+                row[f"coef_{c}"] = f["beta"][k]
+                row[f"t_{c}"] = f["beta"][k] / f["se"][k]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def expanding_forecast_fund_exante(gm: pd.DataFrame, start: int = 24, spec: str = "arx_fund",
+                                   driver: str = "fleet") -> pd.DataFrame:
+    """Like :func:`expanding_forecast` for a ``_fund`` spec, but the target month's fundamentals are replaced by
+    their same-calendar-month mean over the training window (i.e. *without* knowing this month's weather,
+    renewables or imports). The price driver is still this month's, as in all other nowcasts."""
+    d = _frame(gm)
+    y = d["share"].to_numpy()
+    pred = []
+    for k in range(start, len(d)):
+        tr = d.iloc[:k]
+        s = best_scale(tr, spec, driver=driver)
+        X, _ = design(tr, spec, s, driver)
+        ok = ~np.isnan(X).any(axis=1)
+        beta = hac_ols(X[ok], tr["share"].to_numpy()[ok], 0)["beta"]
+        dk = d.iloc[: k + 1].copy()
+        same = tr["month"] == d["month"].iloc[k]
+        for c in FUND_COLS:
+            dk.iloc[-1, dk.columns.get_loc(c)] = tr.loc[same, c].mean()
+        xk, _ = design(dk, spec, s, driver)
+        pred.append(float(xk[-1] @ beta))
+    return pd.DataFrame({"month": d.index[start:].astype(str), "actual": y[start:], f"{spec}_exante": pred})
 
 
 def expanding_forecast(gm: pd.DataFrame, start: int = 24, specs=("static", "static_seasonal", "arx", "ar1"),

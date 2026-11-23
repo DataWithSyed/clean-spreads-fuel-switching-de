@@ -79,6 +79,40 @@ year
 2024       6.19  6.92  6.31          7.30    7.44
 2025       6.44  7.60  6.59          7.30    7.00
 2026       4.79  5.48  5.17          4.66    5.70
+Heat proxy vs Eurostat HDD: {"n_months": 84, "first": "2019-01", "last": "2025-12", "pearson_r": 0.9934813859388071, "slope_hdd_per_proxy_degday": 1.146764686594901}
+            spec driver  n    r2  coef_tanh_gap  t_tanh_gap  coef_heat_k  t_heat_k  coef_vres_share_pct  t_vres_share_pct  coef_net_import_share_pct  t_net_import_share_pct  coef_share_lag  t_share_lag
+          static  fleet 94 0.557         17.891       7.651          NaN       NaN                  NaN               NaN                        NaN                     NaN             NaN          NaN
+     static_fund  fleet 94 0.593         14.070       6.109        0.449     1.569                0.245             2.289                      0.506                   2.050             NaN          NaN
+     within_year  fleet 94 0.712         13.639       5.365          NaN       NaN                  NaN               NaN                        NaN                     NaN             NaN          NaN
+within_year_fund  fleet 94 0.736         11.667       5.005        0.434     0.775                0.157             1.361                      0.627                   3.078             NaN          NaN
+             arx  fleet 93 0.690          9.861       5.181          NaN       NaN                  NaN               NaN                        NaN                     NaN           0.505        4.975
+        arx_fund  fleet 93 0.723          6.865       3.827        0.459     2.836                0.270             3.851                      0.349                   2.060           0.508        4.655
+        ar1_fund  fleet 93 0.666            NaN         NaN        0.455     2.648                0.207             2.717                      0.322                   2.374           0.650        6.875
+          static   tanh 94 0.581         12.007       7.491          NaN       NaN                  NaN               NaN                        NaN                     NaN             NaN          NaN
+     static_fund   tanh 94 0.593         10.240       5.304        0.291     0.948                0.178             1.611                      0.299                   1.131             NaN          NaN
+     within_year   tanh 94 0.721         10.814       6.057          NaN       NaN                  NaN               NaN                        NaN                     NaN             NaN          NaN
+within_year_fund   tanh 94 0.737          7.432       4.796        0.355     0.601                0.123             1.050                      0.535                   2.494             NaN          NaN
+             arx   tanh 93 0.693          5.811       5.446          NaN       NaN                  NaN               NaN                        NaN                     NaN           0.489        5.233
+        arx_fund   tanh 93 0.719          4.035       4.164        0.421     2.460                0.254             3.760                      0.290                   1.647           0.510        5.061
+        ar1_fund   tanh 93 0.666            NaN         NaN        0.455     2.648                0.207             2.717                      0.322                   2.374           0.650        6.875
+                     model  rmse_pp  mae_pp  bias_pp  rmse_vs_persistence
+                 arx_fleet    5.693   4.480   -0.814               -0.120
+            arx_fleet_fund    6.172   4.842   -0.625               -0.046
+                       ar1    6.317   4.930   -0.294               -0.024
+                  ar1_fund    6.352   5.004    1.983               -0.018
+               persistence    6.470   4.919   -0.176                0.000
+     arx_fleet_fund_exante    7.836   6.236   -4.489                0.211
+static_seasonal_fleet_fund    8.071   6.529   -0.125                0.247
+             calendar_mean   10.959   9.201   -2.014                0.694
+DM tests (fundamentals): {"arx_fleet_fund_vs_arx_fleet": {"mean_loss_diff": 5.692415253041976, "dm_stat": 1.5484266051527307, "p_value": 0.12151961980004211, "n": 70}, "arx_fleet_fund_vs_ar1": {"mean_loss_diff": -1.8000825113614636, "dm_stat": -0.28394961661048274, "p_value": 0.7764489921113678, "n": 70}, "ar1_fund_vs_ar1": {"mean_loss_diff": 0.4512235446291924, "dm_stat": 0.10540238530965336, "p_value": 0.9160565234058855, "n": 70}, "arx_fleet_fund_vs_ar1_fund": {"mean_loss_diff": -2.251306055990654, "dm_stat": -0.4249150339028679, "p_value": 0.6708986147618083, "n": 70}, "arx_fleet_fund_exante_vs_arx_fleet": {"mean_loss_diff": 29.001238061194837, "dm_stat": 4.054908149404634, "p_value": 5.0154006379310445e-05, "n": 70}}
+      arx_fleet_fund  arx_fleet_fund_exante  arx_fleet   ar1  ar1_fund  persistence
+year                                                                               
+2021            7.20                   7.28       5.77  5.61      5.42         5.27
+2022            5.98                   6.31       6.55  7.22      7.26         7.18
+2023            5.24                   5.11       3.74  4.32      5.93         4.62
+2024            6.10                   9.60       6.19  6.92      6.10         6.97
+2025            6.48                   9.54       6.44  7.60      7.39         8.00
+2026            5.81                   8.20       4.79  5.48      5.60         6.09
 Fleet switching last 4 months:
            eua  fleet_switched_share  eua_for_10pct  eua_for_50pct  eua_for_90pct  pair_min  pair_max
 month                                                                                                

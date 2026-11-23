@@ -1,0 +1,15 @@
+spec,driver,description,n,r2,coef_tanh_gap,t_tanh_gap,coef_heat_k,t_heat_k,coef_vres_share_pct,t_vres_share_pct,coef_net_import_share_pct,t_net_import_share_pct,coef_share_lag,t_share_lag
+static,fleet,gap + linear trend,94,0.5573,17.8911,7.6513,,,,,,,,
+static_fund,fleet,"gap + trend + heat, wind/solar and import controls",94,0.5925,14.0697,6.1095,0.4486,1.5694,0.2455,2.2888,0.5058,2.05,,
+within_year,fleet,gap + month-of-year + year fixed effects (explanatory only),94,0.7124,13.6389,5.3653,,,,,,,,
+within_year_fund,fleet,gap + month-of-year + year FE + fundamentals (explanatory only),94,0.7358,11.6673,5.0051,0.4339,0.775,0.1569,1.3607,0.6269,3.0777,,
+arx,fleet,last month's share + gap + trend,93,0.6904,9.8605,5.1809,,,,,,,0.5045,4.9749
+arx_fund,fleet,last month's share + gap + trend + fundamentals,93,0.7227,6.8648,3.8273,0.4591,2.8364,0.2697,3.8514,0.3494,2.0601,0.5077,4.6549
+ar1_fund,fleet,last month's share + fundamentals (no gap),93,0.6657,,,0.4553,2.6483,0.2069,2.7174,0.322,2.374,0.6498,6.8751
+static,tanh,gap + linear trend,94,0.5807,12.0071,7.4911,,,,,,,,
+static_fund,tanh,"gap + trend + heat, wind/solar and import controls",94,0.5928,10.2403,5.304,0.2911,0.9483,0.1779,1.6107,0.2988,1.1311,,
+within_year,tanh,gap + month-of-year + year fixed effects (explanatory only),94,0.7208,10.8136,6.0574,,,,,,,,
+within_year_fund,tanh,gap + month-of-year + year FE + fundamentals (explanatory only),94,0.7368,7.4323,4.7965,0.3554,0.6009,0.1229,1.0497,0.5352,2.4937,,
+arx,tanh,last month's share + gap + trend,93,0.6929,5.8113,5.4464,,,,,,,0.4889,5.2327
+arx_fund,tanh,last month's share + gap + trend + fundamentals,93,0.7192,4.0349,4.1639,0.4207,2.4596,0.2544,3.7605,0.2897,1.6469,0.5103,5.0614
+ar1_fund,tanh,last month's share + fundamentals (no gap),93,0.6657,,,0.4553,2.6483,0.2069,2.7174,0.322,2.374,0.6498,6.8751
