@@ -20,7 +20,8 @@ gas / hard-coal generation. From these it computes:
   in sample and out of sample,
 * a **dispatch-constrained valuation** of a 1 MW CCGT and hard-coal unit (minimum stable generation, part-load
   efficiency, minimum up/down times, start costs) by exact dynamic programming, under perfect foresight and under
-  day-by-day commitment, to show how much of that free-switching margin a real unit can actually capture.
+  day-by-day commitment, to show how much of that free-switching margin a real unit can actually capture,
+* a **three-fuel comparison with lignite** (assumed mine-mouth costs, sensitivity grid and actual hourly generation).
 
 > Plant parameters (efficiencies, VOM, coal freight) are **illustrative fleet assumptions**, not data for a specific unit.
 > Everything else comes from the cited public sources. This is an analysis/teaching project. It is not a trading signal
@@ -110,6 +111,14 @@ flexible 1 MW unit (no start costs, ramping or outages), so it is an upper bound
 * **Solar is reshaping the spreads.** In 2026 (Jan–Oct) the average midday (13:00) clean spark spread is about **−98 €/MWh**, while the evening
   peak (20:00) is about **+34 €/MWh**. Thermal value now sits in the evening ramp, which is also where BESS competes.
 
+### Lignite: three-fuel merit order
+
+With illustrative lignite assumptions (36 % efficiency, 4 €/MWh_th fuel, 4 €/MWh_e VOM), **lignite is the cheapest of lignite,
+hard coal and gas in 73 of 94 months**; gas is cheapest in 21. Gas needs on average **131.0 €/t** to beat lignite,
+versus 96.1 €/t to beat hard coal. Across 24 sensitivity cases, lignite is cheapest in 16–91 months.
+Lignite generated 36.3 % of its output in hours at or below its modelled SRMC, and its monthly share is almost uncorrelated
+with its cost advantage over gas (ρ = 0.10). Full method, annual table and limitations: [docs/LIGNITE.md](docs/LIGNITE.md).
+
 ### Figures
 
 **Fuel-switching CO2 price vs. EUA**. Green shading marks months where gas SRMC < coal SRMC:
@@ -146,6 +155,9 @@ flexible 1 MW unit (no start costs, ramping or outages), so it is an upper bound
 **Upper-bound hourly spread-option gross margin**
 ![Gross margin](figures/spread_option_gross_margin.png)
 
+**Lignite in the three-fuel merit order**
+![Lignite three-fuel analysis](figures/lignite_three_fuel.png)
+
 ---
 
 ## Method
@@ -168,8 +180,8 @@ switching price    EUA* = (F_gas − F_coal) / (c_coal − c_gas)      gas is ch
 * **Switching band.** The easiest switch is an efficient CCGT (58 %) vs. an old coal unit (35 %). The hardest is an old CCGT (45 %) vs. an efficient coal unit (45 %).
 * **EUA sweep.** For each year, the share of months with S_gas < S_coal is computed for a flat EUA from 0 to 150 €/t.
 * **Reality check.** Monthly mean gas and hard-coal net generation (Energy-Charts public net generation) is used to form the gas share of gas + hard coal,
-  which is then rank-correlated with S_coal − S_gas. Lignite is excluded because it has no traded fuel price; its SRMC is
-  mine-mouth and largely carbon-driven.
+  which is then rank-correlated with S_coal − S_gas. This two-fuel check excludes lignite because it has no traded fuel price; the separate
+  [lignite analysis](docs/LIGNITE.md) uses assumed mine-mouth costs.
 * **Gas-share model** (`src/spreads/regression.py`). Gas share (pp) is regressed on `tanh(gap / s)`, where gap = coal SRMC − gas SRMC,
   because switching saturates (the 2022 gap reached −324 €/MWh). Four specifications: + linear trend; + month-of-year + trend;
   + month-of-year + year fixed effects (explanatory only); + last month's share + trend (ARX). Standard errors are
@@ -214,6 +226,8 @@ switching price    EUA* = (F_gas − F_coal) / (c_coal − c_gas)      gas is ch
 | Coal emission factor | 94.6 kgCO2/GJ = 0.34056 tCO2/MWh_th (other bituminous coal) | IPCC 2006 Guidelines, Vol. 2, Table 2.2 |
 | Coal calorific value | 6,000 kcal/kg NAR | World Bank Pink Sheet series definition |
 | Coal freight + handling to plant | 12 $/t | ILLUSTRATIVE |
+| Lignite efficiency / fuel / VOM | 36 % / 4 €/MWh_th / 4 €/MWh_e; sensitivity over 32–43 % and 0–12 €/MWh_th | ILLUSTRATIVE |
+| Lignite emission factor | 101 kgCO2/GJ = 0.3636 tCO2/MWh_th | IPCC 2006 Guidelines, Vol. 2, Table 2.2 |
 | VOM gas / coal | 2.5 / 4.0 €/MWh_e | ILLUSTRATIVE |
 | Gas hub-to-plant cost | 0 €/MWh_th (TTF = delivered) | ILLUSTRATIVE |
 | EUA | annual German average auction price (table above); 2026 quarterly VWAP Q1 75.95 / Q2 76.12 / Q3 82.52 €/t, Oct 2026 = Q3 carried | DEHSt / EEX; DEHSt quarterly reports 2026 |
@@ -255,7 +269,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 python run_all.py              # first run downloads ~45 MB into data/raw/ (cached), then ~5 s
 python run_all.py --refresh    # force re-download
-pytest -q                      # 33 unit tests
+pytest -q                      # 44 unit tests
 ```
 
 Outputs: `results/summary.json` (headline numbers), `results/annual_summary.csv`, `results/monthly_srmc_switching.csv`,
@@ -267,7 +281,7 @@ Outputs: `results/summary.json` (headline numbers), `results/annual_summary.csv`
 `results/gas_share_forecast_scores_fleet_vs_tanh.csv`, `results/gas_share_forecast_rmse_by_year_fleet_vs_tanh.csv`,
 `results/monthly_fundamentals.csv`, `results/gas_share_regression_fundamentals.csv`,
 `results/gas_share_forecast_oos_fundamentals.csv`, `results/gas_share_forecast_scores_fundamentals.csv`,
-`results/gas_share_forecast_rmse_by_year_fundamentals.csv`, `results/run_log.txt`, and the eleven figures in `figures/`.
+`results/gas_share_forecast_rmse_by_year_fundamentals.csv`, `results/lignite_monthly.csv`, `results/lignite_annual.csv`, `results/lignite_sensitivity.csv`, `results/run_log.txt`, and the twelve figures in `figures/`.
 
 ## Repository layout
 
@@ -280,12 +294,14 @@ src/spreads/
   dispatch.py             # unit commitment DP: min stable gen, part load, min up/down, start costs
   fleet_switch.py         # efficiency-band fleet switching curve (pair switching prices, switched share)
   fundamentals.py         # DWD heat proxy, wind/solar and net-import shares, Eurostat HDD check
+  lignite.py              # three-fuel merit order with lignite, sensitivity and actual generation
   plots.py                # figures
 run_all.py                # end-to-end pipeline
 tests/test_model.py       # unit tests (unit conversions, SRMC equality at EUA*, band ordering, sweep, regression)
 tests/test_dispatch.py    # DP vs brute force, bound ordering, part-load curve, DST day blocks
 tests/test_fleet_switch.py  # bands, pair prices vs plant formula, CDF vs brute force, quarterly EUA, DM test
 tests/test_fundamentals.py  # DWD parser, heat proxy, coefficient recovery, ex-ante nowcast ignores target-month data
+tests/test_lignite.py     # three-fuel switching thresholds, inverse costs, hourly aggregation, sensitivity
 ```
 
 ## Limitations
@@ -310,7 +326,7 @@ tests/test_fundamentals.py  # DWD parser, heat proxy, coefficient recovery, ex-a
   (reserve and closures), grid constraints and imports. The within-year ρ partly controls for structural trends but is not causal.
 * **The fleet switching curve uses an assumed uniform efficiency spread**, not the real German unit list. It ignores CHP heat
   obligations, fuel contracts and plant-specific logistics, and it weights all gas–coal pairs equally.
-* Lignite is excluded from the switching analysis.
+* Lignite is analysed separately with **assumed constant fuel and operating costs**; see [docs/LIGNITE.md](docs/LIGNITE.md) for sensitivity and limitations. It remains outside the gas-share regressions and fleet switching curve.
 * Educational/portfolio model. It is not validated against any specific asset and is not investment or trading advice.
 
 ## License

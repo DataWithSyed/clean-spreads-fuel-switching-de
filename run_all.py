@@ -15,7 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from spreads import data, dispatch, fleet_switch, fundamentals, model, plots, regression  # noqa: E402
+from spreads import data, dispatch, lignite, fleet_switch, fundamentals, model, plots, regression  # noqa: E402
 
 FIG, RES = ROOT / "figures", ROOT / "results"
 
@@ -214,6 +214,14 @@ def main(refresh: bool = False) -> dict:
                   "October 2026 carries Q3 (no DEHSt figure found).",
                   "Spreads use monthly fuel prices and an annual-average EUA: intra-month fuel/carbon moves are ignored."],
     }
+    # --- lignite: three-fuel merit order
+    lig = lignite.run(m, price, gen, cfg, RES, FIG)
+    say("Lignite three-fuel analysis: " + json.dumps({k: v for k, v in lig.items() if k != "annual"}))
+    say(pd.read_csv(RES / "lignite_annual.csv")[["year", "srmc_gas", "srmc_hard_coal", "srmc_lignite",
+        "months_cheapest_gas", "months_cheapest_hard_coal", "months_cheapest_lignite",
+        "switch_gas_lignite", "gen_share_below_srmc_lignite"]].to_string(index=False))
+
+    summary["lignite"] = lig
     (RES / "summary.json").write_text(json.dumps(summary, indent=2))
     say(ann.round(2).to_string())
     say(f"Spearman(gas share, coal-gas SRMC gap) = {rho:.3f}; vs (EUA - switch price) = {rho_switch:.3f}; within-year = {rho_within:.3f}")

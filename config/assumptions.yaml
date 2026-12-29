@@ -55,6 +55,15 @@ fleet_switch:
   n_bands: 10
   curve_months: ["2020-05", "2022-08", "2024-06", "2026-02", "2026-10"]
 
+# Lignite (src/spreads/lignite.py). No traded lignite fuel price: all economic parameters are ILLUSTRATIVE.
+lignite_plant:
+  efficiency: 0.36                      # ILLUSTRATIVE fleet-average net efficiency
+  emission_factor_t_per_mwh_th: 0.3636  # IPCC2006 Vol.2 Tab.2.2: lignite 101 kgCO2/GJ x 3.6
+  fuel_eur_per_mwh_th: 4.0              # ILLUSTRATIVE mine-mouth fuel cost
+  vom_eur_per_mwh_e: 4.0                # ILLUSTRATIVE variable O&M
+  sensitivity_fuel_eur_per_mwh_th: [0.0, 2.0, 4.0, 6.0, 8.0, 12.0]
+  sensitivity_efficiency: [0.32, 0.36, 0.40, 0.43]
+
 analysis:
   eua_sweep_max: 150           # EUR/t, for the sensitivity curve
   eua_sweep_step: 1

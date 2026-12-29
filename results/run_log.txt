@@ -1,5 +1,15 @@
 Fuel months: 2019-01 .. 2026-10 (94)
 Hourly prices: 68664 h, missing 0; generation: 68664 h
+Lignite three-fuel analysis: {"hours_used": 68664, "cheapest_months": {"gas": 21, "hard_coal": 0, "lignite": 73}, "months_gas_cheaper_than_lignite": 21, "months_hard_coal_cheaper_than_lignite": 0, "mean_switch_gas_hard_coal": 96.12, "mean_switch_gas_lignite": 131.05, "mean_switch_gas_both": 131.15, "generation_check": {"months": 94.0, "spearman_lignite_share_vs_advantage_gas": 0.0954, "spearman_within_year_lignite_share_vs_advantage_gas": -0.0141, "spearman_lignite_mw_vs_advantage_hard_coal": 0.3165, "spearman_within_year_lignite_mw_vs_advantage_hard_coal": 0.3648}}
+ year  srmc_gas  srmc_hard_coal  srmc_lignite  months_cheapest_gas  months_cheapest_hard_coal  months_cheapest_lignite  switch_gas_lignite  gen_share_below_srmc_lignite
+ 2019   41.7083         54.3541       40.0177                    5                          0                        7             27.4494                        0.4933
+ 2020   31.6243         51.7258       39.9470                    9                          0                        3             10.8580                        0.6410
+ 2021  117.9662         93.2218       68.1058                    4                          0                        8            134.7369                        0.3708
+ 2022  299.1736        166.6281       96.3151                    0                          0                       12            415.1058                        0.0922
+ 2023  119.1665        124.7544       99.6279                    1                          0                       11            115.9176                        0.3830
+ 2024   97.9574        103.3184       80.7712                    1                          0                       11             93.3664                        0.3971
+ 2025  105.1529        106.0089       89.7097                    1                          0                       11             99.3405                        0.3241
+ 2026  141.2342        109.4678       94.5264                    0                          0                       10            155.6944                        0.1876
       hours  baseload_price  mean_css  mean_cds  share_hours_css_pos  share_hours_cds_pos  gm_gas_eur_per_mw  gm_coal_eur_per_mw    eua  mean_switch_price  months_gas_cheaper  months  mean_gas_eur_mwh_th  mean_coal_eur_mwh_th
 year                                                                                                                                                                                                                             
 2019   8760           37.67     -4.01    -16.67                 0.39                 0.08           28872.54             5356.39  24.66              -1.03                  12      12                14.62                 10.74
